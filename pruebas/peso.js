@@ -1,0 +1,3 @@
+// Triangulos y dibujos por vista, con el peor caso al final. Uso: xvfb-run node peso.js salida vista vista...
+const { execFileSync } = require("child_process"); const [sal, ...v] = process.argv.slice(2); const t = execFileSync("node", [__dirname + "/render.js", sal, ...(v.length ? v : ["aguirre", "puerta", "ruta", "paseoMar", "cuatro"])], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).split("\n").filter(l => /llamadas/.test(l)); t.forEach(l => console.log(l));
+const m = k => Math.max(...t.map(l => +l.match(new RegExp(k + " (\\d+)"))[1])); console.log("peor: triangulos", m("tri"), "dibujos", m("llamadas"));

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Faro Final</title>
+<meta name="claude:search" content="Juego 3D de estilo caricatura en el navegador, tipo battle royale, en La Serena, Chile, desde el Faro hasta Cuatro Esquinas. Se cae en volantín, se buscan armas y objetos en cajas, se pelea contra 29 rivales que maneja el juego y una zona de niebla se cierra por etapas, con minimapa y mapa por sectores. Se juega con el dedo o con teclado y mouse.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>
+@font-face{font-family:"Lilita One";src:url(lilita.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Nunito;font-weight:800;src:url(nunito800.woff2) format("woff2");font-display:swap}
+:root{color-scheme:light;--crema:#fff4d9;--rojo:#d43f2c;--rojo2:#9c2719;--mar:#0f6f86;--mar2:#0a4c60;--tinta:#23203a;--sol:#ffc93a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:#58bfe6;color:var(--tinta);font:800 16px/1.4 Nunito,"Trebuchet MS",sans-serif;user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
+#escena,#carta{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+[hidden]{display:none!important}
+button{font:400 20px/1 "Lilita One","Arial Black",sans-serif;color:var(--crema);background:var(--mar);border:3px solid var(--crema);border-radius:14px;min-height:48px;padding:10px 20px;cursor:pointer;box-shadow:0 5px 0 var(--mar2);touch-action:manipulation}
+button:active{transform:translateY(4px);box-shadow:0 1px 0 var(--mar2)}
+button:focus-visible{outline:4px solid var(--sol);outline-offset:2px}
+button.fuerte{background:var(--rojo);box-shadow:0 5px 0 var(--rojo2)}
+button.fuerte:active{box-shadow:0 1px 0 var(--rojo2)}
+h1,h2{font:400 32px/1.05 "Lilita One","Arial Black",sans-serif;margin:0}
+/* portada */
+#portada{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(18px,5vh,48px) clamp(16px,5vw,64px) 14px;background:linear-gradient(#0b4c6000 45%,#0b3f55b8)}
+#portada h1{font-size:clamp(54px,21vmin,150px);line-height:.9;color:var(--crema);-webkit-text-stroke:2px var(--rojo2);text-shadow:0 .05em 0 var(--rojo),0 .09em 0 var(--rojo2);transform:rotate(-3deg);transform-origin:left}
+#portada p{margin:14px 0 0;color:#fff;font-size:18px;text-shadow:0 2px 0 #0a4c6099;max-width:30ch}
+.acciones{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.acciones .fuerte{font-size:26px;min-height:62px;padding:12px 28px}
+.credito{width:100%;margin:0!important;font-size:13px!important;max-width:none!important}
+.credito a{color:#fff}
+#carga{font:400 22px/1.2 "Lilita One","Arial Black",sans-serif;color:var(--crema);text-shadow:0 2px 0 var(--mar2)}
+/* tablero */
+#hud{position:fixed;inset:0;pointer-events:none}
+#hud button{pointer-events:auto}
+#mini{position:absolute;top:10px;right:10px;width:var(--mm);height:var(--mm);padding:0;border:4px solid var(--crema);border-radius:20px;box-shadow:0 4px 0 #0a4c6088;overflow:hidden;background:#2aa6ba}
+#mini canvas{width:100%;height:100%;display:block}
+:root{--mm:clamp(112px,27vmin,184px)}
+#datos{position:absolute;right:calc(var(--mm) + 20px);top:10px;display:grid;gap:6px;justify-items:end}
+.ficha{background:var(--tinta);color:var(--crema);border-radius:10px;padding:5px 11px;font-size:15px;line-height:1.25}
+#cuenta b{color:var(--sol)}
+#zona{background:#5c5a9e}
+#zona.alerta{background:var(--rojo)}
+#brujula{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:clamp(0px,calc(100vw - 2*(var(--mm) + 174px)),300px);height:34px}
+#izq{position:absolute;left:10px;top:10px;display:flex;gap:8px}
+#izq button{width:48px;padding:0;display:grid;place-items:center}
+#izq svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#abajo{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);width:256px;display:grid;gap:5px}
+#abajo i{display:block;height:16px;border-radius:8px;border:2px solid var(--crema);background:var(--tinta);overflow:hidden;position:relative}
+#abajo i b{display:block;height:100%;width:100%;background:#7ccf4a}
+#abajo i.esc{height:11px;border-radius:6px}#abajo i.esc b{background:#4aa8ff;width:0}
+#ranuras{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#ranuras button{min-height:46px;height:46px;padding:0;border-width:2px;border-radius:10px;background:#23203ab8;box-shadow:none;position:relative;border-color:#fff6}
+#ranuras button.act{border-color:var(--sol);background:var(--tinta);border-width:3px}
+#ranuras svg{width:44px;height:26px;display:block;margin:2px auto 0;fill:currentColor}
+#ranuras small{position:absolute;right:4px;bottom:1px;font:800 13px/1 Nunito,"Trebuchet MS",sans-serif;color:#fff}
+#punto{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;opacity:.95}
+#punto line,#punto circle{stroke:#fff;stroke-width:3;stroke-linecap:round;fill:none;filter:drop-shadow(0 0 1px #000)}
+#punto.blanco line,#punto.blanco circle{stroke:#ff6b55}
+#acierto{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;opacity:0}
+#acierto line{stroke:#fff;stroke-width:4;stroke-linecap:round}#acierto.cab line{stroke:var(--sol)}
+#flecha{position:absolute;left:50%;top:50%;width:0;height:0;opacity:0}
+#flecha::after{content:"";position:absolute;left:-46px;top:-118px;width:92px;height:22px;border-radius:50% 50% 0 0;background:var(--rojo);clip-path:polygon(0 100%,50% 0,100% 100%,50% 60%)}
+#sangre{position:absolute;inset:0;opacity:0;background:radial-gradient(#fff0 55%,#d43f2caa 100%)}
+#numeros span{position:absolute;left:0;top:0;font:400 24px/1 "Lilita One","Arial Black",sans-serif;color:#fff;-webkit-text-stroke:1px var(--tinta);text-shadow:0 2px 0 var(--tinta);opacity:0;will-change:transform}
+#historia{position:absolute;left:10px;top:68px;display:grid;gap:4px;justify-items:start;max-width:min(46vw,280px)}
+#historia div{background:#23203aa8;color:#fff;border-radius:8px;padding:3px 9px;font-size:13px;line-height:1.3}
+#historia div.mio{background:var(--rojo)}
+#cambiar{position:absolute;left:50%;top:62%;transform:translateX(-50%);font-size:17px;white-space:nowrap}
+#cambiar:active{transform:translate(-50%,4px)}
+#trabajo{position:absolute;left:50%;top:calc(50% + 34px);transform:translateX(-50%);width:120px;height:12px;border:2px solid #fff;border-radius:7px;background:#23203aaa;overflow:hidden}
+#trabajo b{display:block;height:100%;background:var(--sol)}
+.redondo{position:absolute;border-radius:50%!important;padding:0!important;min-height:0!important;display:grid;place-items:center}
+.redondo svg{width:58%;height:58%;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.redondo small{position:absolute;right:-2px;top:-4px;min-width:22px;height:22px;border-radius:11px;background:var(--tinta);font:800 13px/22px Nunito,sans-serif;padding:0 5px}
+#hud .redondo{opacity:var(--op,.9)}#hud .redondo.vacio{opacity:calc(var(--op,.9)*.55)}
+.redondo::before{content:"";position:absolute;inset:-7px;border-radius:50%}
+#curar{width:58px;height:58px}
+#editor{position:fixed;left:50%;top:8px;transform:translateX(-50%);width:min(430px,calc(100vw - 16px));background:var(--crema);border-radius:16px;padding:9px 14px;display:grid;gap:7px;box-shadow:0 4px 0 var(--tinta)}
+#editor p{margin:0;font-size:14px;line-height:1.3}
+#editor label{display:grid;grid-template-columns:minmax(0,1fr) 56%;align-items:center;gap:10px;font-size:15px}
+#editor input{height:32px;margin:0;accent-color:var(--rojo)}
+#editor div{display:flex;gap:8px}#editor button{flex:1;font-size:16px;min-height:42px;padding:4px 6px;border-radius:11px}
+.acomodando #hud>*:not(.redondo):not(#palo):not(#abajo){display:none!important}
+.acomodando #abajo,.acomodando #palo{pointer-events:auto;touch-action:none}.acomodando #abajo *{pointer-events:none!important}
+.elegido{outline:4px solid var(--sol);outline-offset:3px}#palo.elegido,.redondo.elegido{border-radius:50%}
+.choca{outline:4px solid #ff3b2a;outline-offset:3px}
+.paseo .pelea{display:none!important}
+.paseo:not(.acomodando) :is(#fuego,#mirar,#recargar,#curar,#abajo){display:none!important}
+#aviso{position:absolute;left:0;right:0;top:19%;text-align:center;font:400 clamp(26px,7vmin,46px)/1.05 "Lilita One","Arial Black",sans-serif;color:var(--crema);-webkit-text-stroke:1px var(--tinta);text-shadow:0 3px 0 var(--tinta);opacity:0;transition:opacity .35s;padding:0 16px}
+#aviso small{display:block;font:800 17px/1.3 Nunito,"Trebuchet MS",sans-serif;-webkit-text-stroke:0;text-shadow:0 1px 3px #000c}
+#aviso.ver{opacity:1}
+#niebla{position:absolute;inset:0;opacity:0;background:radial-gradient(#fff0 35%,#d9dcf4cc 100%);transition:opacity .4s}
+#palo{position:absolute;width:124px;height:124px;border-radius:50%;border:4px solid #fff8;background:#23203a33;transform:translate(-50%,-50%) scale(var(--pd,1))}
+#palo::after{content:"";position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:var(--crema);box-shadow:0 4px 0 #0a4c6088;transform:translate(var(--x,0),var(--y,0))}
+.sintacto #palo,.sintacto .redondo:not(#curar){display:none}.sintacto #curar{right:24px;bottom:20px}
+/* mapa */
+#mapa{position:fixed;inset:0;background:#1a93ab}
+#mapa header{position:absolute;left:12px;right:12px;top:12px;display:flex;justify-content:space-between;gap:10px;align-items:flex-start;pointer-events:none}
+#mapa header button{pointer-events:auto}
+#mapa h2{color:var(--crema);text-shadow:0 3px 0 var(--mar2);font-size:clamp(24px,6vmin,38px)}
+#mapa h2 small{display:block;font:800 15px/1.3 Nunito,"Trebuchet MS",sans-serif;text-shadow:0 1px 2px #0008;margin-top:4px}
+#mapa footer{position:absolute;left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;pointer-events:none}
+#mapa footer button{pointer-events:auto}
+#lDif{pointer-events:auto;background:var(--crema);border-radius:14px;padding:4px 6px 4px 14px;display:flex;align-items:center;gap:8px}
+#lDif select{font:800 16px Nunito,"Trebuchet MS",sans-serif;min-height:42px;border:0;border-radius:10px;background:#fff;color:var(--tinta);padding:4px 8px}
+#fuente{width:100%;text-align:center;color:#fff;font-size:13px;margin:0;text-shadow:0 1px 2px #000a}
+#estilos{display:flex;align-items:center;gap:0;margin-left:auto;background:#0b3f55b0;border-radius:14px;padding:4px}#estilos[hidden]{display:none}#estilos span{color:#fff;padding:0 10px 0 12px;font-size:15px}#estilos button{min-height:44px;padding:6px 14px;font-size:16px;background:none;box-shadow:none;border:0;border-radius:10px;color:#fff}#estilos button[aria-pressed=true]{background:var(--crema);color:var(--tinta)}#estilos button:focus-visible{outline:3px solid #ffc93a}
+@media(orientation:portrait){#estilos{margin-left:0;width:100%}#estilos button{flex:1}}
+/* paneles */
+.panel{position:fixed;inset:0;background:#0b3f55c9;display:grid;place-items:center;padding:16px;overflow:auto;touch-action:pan-y}
+.panel>div{background:var(--crema);border-radius:22px;padding:22px;width:min(460px,100%);display:grid;gap:14px;box-shadow:0 8px 0 var(--tinta)}
+.panel h2{color:var(--rojo)}
+.panel p,.panel ul{margin:0}.panel ul{padding-left:20px}
+.panel label{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.panel select,.panel input{font:800 16px Nunito,"Trebuchet MS",sans-serif;min-height:44px;color:var(--tinta);background:#fff;border:2px solid var(--mar);border-radius:10px;padding:4px 8px;width:46%;accent-color:var(--rojo)}
+@media(max-height:430px){#portada p{margin-top:8px;font-size:16px}#portada{padding-top:14px}}
+@media(orientation:portrait){#brujula{top:66px;left:10px;transform:none;width:calc(100vw - var(--mm) - 32px)}#aviso{top:26%}#datos{right:10px;top:calc(var(--mm) + 20px)}#abajo{bottom:196px}#historia{top:calc(var(--mm) + 162px);max-width:60vw}#cambiar{top:58%}}
+@media(orientation:landscape) and (max-width:719px){#brujula{display:none}}
+@media(orientation:landscape) and (max-width:779px){#abajo{width:206px;left:calc(50% - 46px)}#ranuras svg{width:36px}}
+@media(max-height:365px){#historia div:nth-child(n+4){display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="escena" aria-label="Vista 3D de La Serena"></canvas>
+<div id="hud" hidden>
+  <div id="niebla"></div>
+  <div id="izq"><button id="bPausa" aria-label="Pausa y ajustes"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button><button id="bVista" aria-label="Pantalla completa"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
+  <canvas id="brujula"></canvas>
+  <button id="mini" aria-label="Abrir el mapa"><canvas></canvas></button>
+  <svg id="punto" class="pelea" viewBox="0 0 34 34"><line x1="17" y1="3" x2="17" y2="10"/><line x1="17" y1="24" x2="17" y2="31"/><line x1="3" y1="17" x2="10" y2="17"/><line x1="24" y1="17" x2="31" y2="17"/><circle cx="17" cy="17" r="1"/></svg>
+  <svg id="acierto" viewBox="0 0 44 44"><line x1="6" y1="6" x2="14" y2="14"/><line x1="38" y1="6" x2="30" y2="14"/><line x1="6" y1="38" x2="14" y2="30"/><line x1="38" y1="38" x2="30" y2="30"/></svg>
+  <div id="flecha"></div><div id="sangre"></div><div id="numeros"></div><div id="historia" class="pelea"></div>
+  <div id="trabajo" hidden><b></b></div><button id="cambiar" class="fuerte" hidden></button>
+  <div id="datos"><div class="ficha pelea" id="cuenta"></div><div class="ficha" id="zona"></div><div class="ficha" id="sector">El Faro</div><div class="ficha" id="meta" hidden></div></div>
+  <div id="aviso" role="status"></div>
+  <div id="abajo"><i class="esc" role="img" aria-label="Escudo"><b id="bEsc"></b></i><i role="img" aria-label="Vida"><b id="bVida"></b></i><div id="ranuras"><button></button><button></button><button></button><button></button></div></div>
+  <div id="palo"></div>
+  <button id="fuego" class="redondo fuerte" aria-label="Disparar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/></svg></button>
+  <button id="saltar" class="redondo" aria-label="Saltar"><svg viewBox="0 0 24 24"><path d="M5 13l7-8 7 8M5 20l7-8 7 8"/></svg></button>
+  <button id="recargar" class="redondo" aria-label="Recargar"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v5h-5"/></svg></button>
+  <button id="mirar" class="redondo" aria-label="Apuntar de cerca"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M10.5 7.5v6M7.5 10.5h6"/></svg></button>
+  <button id="curar" class="redondo" aria-label="Curarse"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg><small id="nCurar">0</small></button>
+</div>
+<section id="mapa" hidden>
+  <canvas id="carta" aria-label="Mapa de La Serena por sectores"></canvas>
+  <header><h2 id="mTit"></h2><button id="mCerrar">Cerrar</button></header>
+  <footer><label id="lDif">Rivales <select id="dificultad"><option value="facil">Fáciles</option><option value="normal">Normales</option><option value="dificil">Difíciles</option></select></label><button id="mCentrar">Dónde estoy</button><button id="mSaltar" class="fuerte">Caer aquí</button><p id="fuente"></p></footer>
+</section>
+<section id="portada">
+  <div><h1>Faro<br>Final</h1><p>Treinta caen en La Serena. Queda uno antes de que la cubra la camanchaca.</p></div>
+  <div class="acciones"><span id="carga" role="status">Cargando el mapa</span><button id="bJugar" class="fuerte" hidden>Jugar</button><button id="bPasear" hidden>Pasear sin zona</button><div id="estilos" role="group" aria-label="Estilo de los gráficos" hidden><span>Gráficos</span><button data-e="caricatura">Caricatura</button><button data-e="realista">Realista</button></div><p class="credito">Mapa: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© colaboradores de OpenStreetMap</a>. Las alturas y parte de las casas son aproximadas. Materiales del modo realista: Poly Haven (CC0).</p></div>
+</section>
+<section id="pausa" class="panel" hidden><div>
+  <h2>Pausa</h2>
+  <ul id="ayuda"></ul>
+  <label>Gráficos<select id="estilo"><option value="caricatura">Caricatura</option><option value="realista">Realista</option></select></label>
+  <label>Calidad<select id="calidad"><option value="auto">Automática</option><option value="baja">Liviana</option><option value="media">Media</option><option value="alta">Alta</option></select></label>
+  <label>Giro de cámara<input id="sens" type="range" min="40" max="220" value="100"></label>
+  <label id="lAyuda">Ayuda para apuntar<select id="ayudaP"><option value="1">Sí, y dispara sola</option><option value="2">Solo acerca la mira</option><option value="0">No</option></select></label>
+  <label>Sonido<select id="sonido"><option value="1">Sí</option><option value="0">No</option></select></label>
+  <button id="pBotones">Acomodar botones</button><button id="pSeguir" class="fuerte">Seguir</button><button id="pSalir">Volver al inicio</button>
+</div></section>
+<section id="editor" hidden><p><b id="eNom">Disparar</b>. <span id="eAv"></span></p>
+  <label>Tamaño<input id="eTam" type="range" min="40" max="160"></label>
+  <label>Visibilidad<input id="eOp" type="range" min="25" max="100"></label>
+  <div><button id="eZur">Modo zurdo</button><button id="eOrig">Restablecer</button><button id="eListo" class="fuerte">Listo</button></div></section>
+<section id="fin" class="panel" hidden><div><h2 id="fTit"></h2><p id="fTxt"></p><button id="fOtra" class="fuerte">Otra ronda</button><button id="fSalir">Volver al inicio</button></div></section>
+<script src="three.min.js"></script>
+<script src="realista.js"></script>
+<script src="serena.js"></script>
+<script src="lugares.js"></script>
+<script src="mundo.js"></script>
+<script src="carta.js"></script>
+<script src="combate.js"></script>
+<script src="botones.js"></script>
+<script src="juego.js"></script>
+</body>
+</html>
