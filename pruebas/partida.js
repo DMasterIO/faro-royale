@@ -18,7 +18,7 @@ const pt = (el, t, x, y, id, tipo) => { const e = new w.Event(t, { bubbles: true
 const correr = (s, dt, cada) => { for (let t = 0; t < s; t += dt) { F.paso(dt); if (cada && cada()) break; } };
 module.exports = { F: ponF, w, $, ok, tecla, pt, correr, foto, carta, errores };
 if (require.main === module) (async () => {
-  for (const f of ["three.min.js", "realista.js", "serena.js", "agua.js", "lugares.js", "mundo.js", "carta.js", "combate.js", "botones.js", "juego.js"]) w.eval(fs.readFileSync(WEB + "/" + f, "utf8"));
+  for (const f of ["three.min.js", "realista.js", "serena.js", "agua.js", "lugares.js", "mundo.js", "carta.js", "combate.js", "botones.js", "sala.js", "juego.js"]) w.eval(fs.readFileSync(WEB + "/" + f, "utf8"));
   F = w.FaroFinal; for (let i = 0; i < 200 && $("bJugar").hidden; i++) { if (w.__raf) { const f = w.__raf; w.__raf = null; f(0); } await new Promise(r => setTimeout(r, 30)); }
   ok(!$("bJugar").hidden, "carga y muestra Jugar: " + $("carga").textContent); F.paso(.016); foto("p_portada");
   $("bJugar").click(); ok(!$("mapa").hidden && F.E.modo === "elegir", "abre el mapa para elegir"); carta("p_elegir");

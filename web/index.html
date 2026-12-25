@@ -112,6 +112,8 @@ h1,h2{font:400 32px/1.05 "Lilita One","Arial Black",sans-serif;margin:0}
 .panel p,.panel ul{margin:0}.panel ul{padding-left:20px}
 .panel label{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .panel select,.panel input{font:800 16px Nunito,"Trebuchet MS",sans-serif;min-height:44px;color:var(--tinta);background:#fff;border:2px solid var(--mar);border-radius:10px;padding:4px 8px;width:46%;accent-color:var(--rojo)}
+.pila{display:grid;gap:12px}.pila[hidden]{display:none}#sCodigo{font:400 46px/1 "Lilita One","Arial Black",sans-serif;letter-spacing:.14em;color:var(--rojo);user-select:all}#sCod{text-transform:uppercase;letter-spacing:.12em}#sGente{list-style:none;padding:0;display:grid;gap:6px;max-height:34vh;overflow:auto}#sGente li{background:#fff;border-radius:10px;padding:8px 12px;display:flex;justify-content:space-between;gap:10px;overflow-wrap:anywhere}#sGente small{color:var(--mar)}#sEstado{overflow-wrap:anywhere}#sEstado:empty{display:none}
+#numeros .rotulo{font:800 15px/1.2 Nunito,"Trebuchet MS",sans-serif;-webkit-text-stroke:0;text-shadow:0 1px 3px #000,0 0 2px #000;white-space:nowrap}
 @media(max-height:430px){#portada p{margin-top:8px;font-size:16px}#portada{padding-top:14px}}
 @media(orientation:portrait){#brujula{top:66px;left:10px;transform:none;width:calc(100vw - var(--mm) - 32px)}#aviso{top:26%}#datos{right:10px;top:calc(var(--mm) + 20px)}#abajo{bottom:196px}#historia{top:calc(var(--mm) + 162px);max-width:60vw}#cambiar{top:58%}}
 @media(orientation:landscape) and (max-width:719px){#brujula{display:none}}
@@ -148,8 +150,18 @@ h1,h2{font:400 32px/1.05 "Lilita One","Arial Black",sans-serif;margin:0}
 </section>
 <section id="portada">
   <div><h1>Faro<br>Royale</h1><p>Treinta caen en La Serena. Queda uno antes de que la cubra la camanchaca.</p></div>
-  <div class="acciones"><span id="carga" role="status">Cargando el mapa</span><button id="bJugar" class="fuerte" hidden>Jugar</button><button id="bPasear" hidden>Pasear sin zona</button><div id="estilos" role="group" aria-label="Estilo de los gráficos" hidden><span>Gráficos</span><button data-e="caricatura">Caricatura</button><button data-e="realista">Realista</button></div><p class="credito">Mapa: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© colaboradores de OpenStreetMap</a>. Las alturas y parte de las casas son aproximadas. Modo realista: materiales de Poly Haven y personas de MakeHuman (CC0).</p></div>
+  <div class="acciones"><span id="carga" role="status">Cargando el mapa</span><button id="bJugar" class="fuerte" hidden>Jugar</button><button id="bAmigos" hidden>Jugar con amigos</button><button id="bPasear" hidden>Pasear sin zona</button><div id="estilos" role="group" aria-label="Estilo de los gráficos" hidden><span>Gráficos</span><button data-e="caricatura">Caricatura</button><button data-e="realista">Realista</button></div><p class="credito">Mapa: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© colaboradores de OpenStreetMap</a>. Las alturas y parte de las casas son aproximadas. Modo realista: materiales de Poly Haven y personas de MakeHuman (CC0).</p></div>
 </section>
+<section id="sala" class="panel" hidden><div>
+  <h2>Jugar con amigos</h2>
+  <div id="sFuera" class="pila"><label>Tu nombre<input id="sNom" maxlength="14" autocomplete="nickname" placeholder="Turista"></label>
+    <button id="sCrear" class="fuerte">Crear sala</button>
+    <label>Código<input id="sCod" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="5 letras"></label><button id="sEntrar">Entrar a una sala</button></div>
+  <div id="sDentro" class="pila" hidden><p>Código de la sala</p><p id="sCodigo"></p><button id="sInvitar">Invitar con un enlace</button><ul id="sGente"></ul>
+    <label id="lSDif">Bots<select id="sDif"><option value="facil">Fáciles</option><option value="normal">Normales</option><option value="dificil">Difíciles</option></select></label>
+    <button id="sPartir" class="fuerte">Partir</button><p id="sEspera"></p></div>
+  <p id="sEstado" role="status"></p><button id="sSalir">Volver</button>
+</div></section>
 <section id="pausa" class="panel" hidden><div>
   <h2>Pausa</h2>
   <ul id="ayuda"></ul>
@@ -174,6 +186,7 @@ h1,h2{font:400 32px/1.05 "Lilita One","Arial Black",sans-serif;margin:0}
 <script src="carta.js"></script>
 <script src="combate.js"></script>
 <script src="botones.js"></script>
+<script src="sala.js"></script>
 <script src="juego.js"></script>
 </body>
 </html>
