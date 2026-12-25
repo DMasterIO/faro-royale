@@ -1,4 +1,4 @@
-/* Faro Final: reglas, controles y pantallas. */
+/* Faro Royale: reglas, controles y pantallas. */
 (function () {
   "use strict";
   const $ = i => document.getElementById(i), T = THREE;

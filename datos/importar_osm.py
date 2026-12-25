@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Convierte los .osm(.gz) de OpenStreetMap en web/mapa.json para Faro Final.
+"""Convierte los .osm(.gz) de OpenStreetMap en web/mapa.json para Faro Royale.
 Uso: python3 -I importar_osm.py CARPETA_OSM SALIDA.json
 Datos (c) colaboradores de OpenStreetMap, licencia ODbL 1.0."""
 import sys, glob, gzip, json, math, random, re, os, xml.etree.ElementTree as E

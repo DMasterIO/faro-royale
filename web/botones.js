@@ -1,4 +1,4 @@
-/* Faro Final: donde va cada control tactil, y la pantalla para acomodarlos.
+/* Faro Royale: donde va cada control tactil, y la pantalla para acomodarlos.
    Cada control se guarda como distancia de su centro al borde derecho y al inferior, y su diametro, en pixeles. */
 var Botones = (function () {
   "use strict";

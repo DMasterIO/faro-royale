@@ -1,4 +1,4 @@
-/* Faro Final: modo realista. Mismo mapa y mismas reglas, con otra forma de dibujar: luz de sol con sombras,
+/* Faro Royale: modo realista. Mismo mapa y mismas reglas, con otra forma de dibujar: luz de sol con sombras,
    materiales con relieve, vidrios y mar que reflejan el cielo, follaje con hojas y personas de proporcion natural.
    Todas las texturas se generan aqui; no se usa ninguna foto. */
 var Real = (function () {

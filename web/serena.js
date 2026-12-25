@@ -1,4 +1,4 @@
-/* Faro Final: el aspecto de La Serena. Texturas pintadas, fachadas, adornos y lugares conocidos.
+/* Faro Royale: el aspecto de La Serena. Texturas pintadas, fachadas, adornos y lugares conocidos.
    Las formas y colores se dibujaron mirando fotos libres de Wikimedia Commons; no se copia ninguna imagen. */
 var Serena = (function () {
   "use strict";

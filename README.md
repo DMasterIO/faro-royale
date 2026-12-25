@@ -1,6 +1,8 @@
-# Faro Final
+# Faro Royale
 
 Battle royale web de estilo caricatura en La Serena, Chile: ciudad recorrible, mapa por sectores, minimapa, zona que se cierra, seis armas, cajas con objetos y 29 rivales que maneja el juego. No hay partidas entre personas: eso necesita un servidor.
+
+Se juega en https://dmasterio.github.io/faro-royale/
 
 ## Abrirlo
 

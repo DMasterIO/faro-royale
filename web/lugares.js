@@ -1,4 +1,4 @@
-/* Faro Final: adornos de la ciudad y lugares conocidos (Faro Monumental, Avenida de Aguirre, costanera, obelisco...).
+/* Faro Royale: adornos de la ciudad y lugares conocidos (Faro Monumental, Avenida de Aguirre, costanera, obelisco...).
    Las posiciones y plantas salen de OpenStreetMap; el dibujo es propio, hecho mirando fotos libres. */
 var Lugares = (function () {
   "use strict";

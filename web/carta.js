@@ -1,4 +1,4 @@
-/* Faro Final: dibujo del mapa en 2D (mapa completo, minimapa y brujula). */
+/* Faro Royale: dibujo del mapa en 2D (mapa completo, minimapa y brujula). */
 var Carta = (function () {
   "use strict";
   const ESC = 0.75, MG = 80;

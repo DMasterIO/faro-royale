@@ -1,4 +1,4 @@
-/* Faro Final: armas, objetos y rivales. Los rivales los maneja el juego; no hay otras personas conectadas. */
+/* Faro Royale: armas, objetos y rivales. Los rivales los maneja el juego; no hay otras personas conectadas. */
 var Combate = (function () {
   "use strict";
   const T = THREE, M = Mundo;

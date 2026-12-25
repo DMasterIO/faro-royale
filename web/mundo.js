@@ -1,4 +1,4 @@
-/* Faro Final: construye la ciudad 3D a partir de mapa.json.
+/* Faro Royale: construye la ciudad 3D a partir de mapa.json.
    x = metros al este del Faro, z = metros al sur del Faro, y = altura. */
 var Mundo = (function () {
   "use strict";
