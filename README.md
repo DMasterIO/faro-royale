@@ -19,7 +19,8 @@ Luego abre http://localhost:8000. No abras `index.html` directo, porque carga `m
 - `web/lugares.js`: adornos (palmas, faroles, autos, kioscos), Faro Monumental y otros lugares conocidos.
 - `web/mundo.js`: arma la ciudad 3D con el mapa y los dos anteriores, con suelo, colisiones y personaje. Cada trozo de 240 m tiene una versión simple y otra con detalle, que se arma al acercarse.
 - `web/realista.js`: modo realista. Mismo mapa y reglas, con materiales y cielo fotografiados (`web/real/`), relieve, mar, sombras, follaje, autos, personas, pasto en 3D y efectos finales (oclusión, resplandor y rayos de sol). Los efectos finales van solo en computador o con calidad Alta.
-- `web/real/`: materiales escaneados, hojas y cielo, 3,5 MB. Se bajan solo al usar el modo realista; si no llegan, el juego usa texturas generadas por código.
+- `web/real/`: materiales escaneados, hojas, cielo y personas, 6 MB. Se bajan solo al usar el modo realista; si no llegan, el juego usa texturas generadas por código.
+- `web/agua.js`: piscinas y lagunas con superficie propia, olas con volumen, gotas, espuma y anillos, en los dos estilos.
 - `web/carta.js`: mapa completo, minimapa y brújula.
 - `web/combate.js`: armas, objetos y rivales. Los valores de daño, cadencia y dificultad están en las tablas `ARMAS`, `GRADO` y `DIF`, al inicio.
 - `web/botones.js`: lugar y tamaño de los controles táctiles, y la pantalla para acomodarlos. Se guarda en el teléfono.
@@ -27,6 +28,7 @@ Luego abre http://localhost:8000. No abras `index.html` directo, porque carga `m
 - `web/mapa.json`: datos de la ciudad. Se genera; no se edita a mano.
 - `datos/importar_osm.py`: convierte OpenStreetMap en `mapa.json`.
 - `datos/materiales/preparar.py`: junta, corrige y achica los originales de Poly Haven para `web/real/`.
+- `datos/personas/`: `preparar.py` arma las seis personas del modo realista (cuerpo, ropa, pelo, pose e imagen) y `achicar.js` las reduce a dos niveles de detalle en `web/real/gente*`.
 - `datos/osm/`: descarga original del 25 de diciembre de 2026.
 - `pruebas/`: partida simulada y fotos del 3D, sin navegador.
 
@@ -65,4 +67,5 @@ node pruebas/tablero.js
 
 - Datos del mapa (`mapa.json` y `datos/osm/`): © colaboradores de OpenStreetMap, ODbL 1.0. Hay que mantener el crédito visible, y una versión modificada de los datos se comparte con la misma licencia.
 - `web/real/`: Poly Haven, CC0. Superficies: asphalt_04, aerial_beach_01, leafy_grass, coast_sand_01, concrete_pavement, clay_roof_tiles_02, plastered_wall, palm_tree_bark, rock_face_03. Hojas: island_tree_01, jacaranda_tree, grass_medium_01, grass_medium_02, fir_tree_01. Cielo: kloofendal_48d_partly_cloudy_puresky.
+- Personas (`web/real/gente*`): malla, ropa, zapatos, pelo y pieles de MakeHuman, que su equipo libera como CC0 1.0. La mochila es propia.
 - three.js r160: MIT. Lilita One y Nunito: SIL Open Font License.

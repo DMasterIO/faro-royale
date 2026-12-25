@@ -156,13 +156,17 @@ var Mundo = (function () {
 
     // --- mar ---
     const mar = (() => {
-      const off = [-3, 6, 18, 45, 120, 420, 4500], pts = [[costa[0][0], costa[0][1] - 4500], ...costa, [costa[costa.length - 1][0] - 400, costa[costa.length - 1][1] + 4500]], p = [], d = [], ix = [];
+      const off = [-3, 0, 2.5, 5, 7.5, 10, 12.5, 15, 17.5, 20, 22.5, 25, 27.5, 30, 32.5, 35, 38, 42, 47, 53, 60, 70, 90, 140, 420, 4500], filas = []; for (let z = costa[0][1]; z < costa[costa.length - 1][1]; z += 8) filas.push([costaX(z), z]); filas.push(costa[costa.length - 1]); const pts = [[costa[0][0], costa[0][1] - 4500], ...filas, [costa[costa.length - 1][0] - 400, costa[costa.length - 1][1] + 4500]], p = [], d = [], ix = [];
       pts.forEach((c, i) => off.forEach((o, j) => { p.push(c[0] - o, 0, c[1]); d.push(o); if (i && j) { const n = off.length, a = (i - 1) * n + j - 1; ix.push(a, a + 1, a + n, a + 1, a + n + 1, a + n); } }));
       const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(p, 3)); g.setAttribute("d", new T.Float32BufferAttribute(d, 1)); g.setIndex(ix);
-      const m = new T.Mesh(g, real ? Real.matMar() : new T.ShaderMaterial({ side: T.DoubleSide, depthTest: false, depthWrite: false, uniforms: { t: { value: 0 }, fc: { value: new T.Color() }, fn: { value: 300 }, ff: { value: 1200 } },
-        vertexShader: "attribute float d; varying float vd; varying vec3 w; varying float z; void main(){ vd=d; w=position; vec4 q=modelViewMatrix*vec4(position,1.0); z=-q.z; gl_Position=projectionMatrix*q; }",
-        fragmentShader: "varying float vd; varying vec3 w; varying float z; uniform float t,fn,ff; uniform vec3 fc; float h(vec2 p){ return sin(p.x*0.11+sin(p.y*0.07)*2.0)*0.5+sin(p.y*0.045+p.x*0.02)*0.5; } void main(){ float d=max(vd,0.0); vec3 a=vec3(0.50,0.93,0.84), b=vec3(0.08,0.72,0.80), c=vec3(0.04,0.38,0.72); vec3 k=mix(a,b,smoothstep(0.0,40.0,d)); k=mix(k,c,smoothstep(40.0,420.0,d)); float n=h(w.xz)*2.4; float o=0.0; float p=mod(d+n+t*2.6,24.0); o=smoothstep(1.7,0.5,abs(p-12.0))*smoothstep(75.0,8.0,d); float borde=2.2+sin(t*0.7+w.z*0.05)*1.6+n*0.5; o=max(o,smoothstep(borde+0.7,borde,vd)); float br=smoothstep(0.93,0.97,sin(w.x*0.09+t*0.5+h(w.zx)*3.0)*sin(w.z*0.13-t*0.35)); k+=br*0.16*smoothstep(1500.0,150.0,z); k=mix(k,vec3(1.0),o*0.92); k=mix(k,fc,smoothstep(fn,ff,z)); gl_FragColor=vec4(k,1.0); }" }));
-      m.renderOrder = real ? -5.5 : -60; m.frustumCulled = false; grupo.add(m); return m; })();
+      const m = new T.Mesh(g, real ? Real.matMar() : new T.ShaderMaterial({ side: T.DoubleSide, transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, fc: { value: new T.Color() }, fn: { value: 300 }, ff: { value: 1200 }, ondas: Agua.ondas },
+        vertexShader: Agua.vertMar(false),
+        fragmentShader: Agua.GL.ondas + Agua.GL.ola + "varying float vd; varying vec3 w; varying float z; uniform float t,fn,ff; uniform vec3 fc; float h(vec2 p){ return sin(p.x*0.11+sin(p.y*0.07)*2.0)*0.5+sin(p.y*0.045+p.x*0.02)*0.5; } void main(){ float d=max(vd,0.0); vec3 a=vec3(0.50,0.93,0.84), b=vec3(0.08,0.72,0.80), c=vec3(0.04,0.38,0.72); vec3 k=mix(a,b,smoothstep(0.0,40.0,d)); k=mix(k,c,smoothstep(40.0,420.0,d)); float n=h(w.xz)*2.4; float o=0.0; float fa=d+serp(w.xz)+t*2.6, p=mod(fa,24.0), hy=hay(w.xz,floor(fa/24.0)); o=smoothstep(2.2,0.7,abs(p-11.4))*smoothstep(80.0,40.0,d)*hy; k+=0.12*hy*smoothstep(9.0,1.0,abs(p-14.0))*smoothstep(80.0,34.0,d); o=max(o,smoothstep(0.20,0.45,length(golpes(w.xz,t)))*0.7); float borde=2.2+sin(t*0.7+w.z*0.05)*1.6+n*0.5; o=max(o,smoothstep(borde+0.7,borde,vd)); float br=smoothstep(0.93,0.97,sin(w.x*0.09+t*0.5+h(w.zx)*3.0)*sin(w.z*0.13-t*0.35)); k+=br*0.16*smoothstep(1500.0,150.0,z); k=mix(k,vec3(1.0),o*0.92); k=mix(k,fc,smoothstep(fn,ff,z)); gl_FragColor=vec4(k,smoothstep(-3.0,-2.4,vd)*0.94); }" }));
+      m.renderOrder = -5.5; m.frustumCulled = false; grupo.add(m); return m; })();
+
+    // --- piscinas y lagunas: superficie propia, y uno se hunde al entrar ---
+    const charcos = areas.filter(a => a.t === "agua"), pozas = Agua.superficie(charcos, real); grupo.add(pozas);
+    const hondo = (x, z) => { const d = costaX(z) - x; if (d > 0) return -Math.min(1.05, d * .11); for (const a of charcos) if (x > a.bb[0] && x < a.bb[2] && z > a.bb[1] && z < a.bb[3] && dentro(a.p, x, z)) return viaCerca(x, z)[0] < .3 ? 0 : -Math.min(.95, Agua.distBorde(a.p, x, z) * .8); return 0; };
 
     // --- suelo: una sola malla pintada en orden, sin profundidad ---
     const verdes = []; let su = null, esc = 14, trisSuelo = 0; const capas = [], UV = q => [q[0] / esc, q[2] / esc];
@@ -308,7 +312,7 @@ var Mundo = (function () {
       for (let v = 0; v < 2; v++) for (const e of gCol.cerca(p.x, p.z, r)) { if (y >= e.tope - .45) continue; let d = 1e9, qx = 0, qz = 0; for (let i = 0; i < e.p.length; i++) { const s = distSeg(p.x, p.z, e.p[i], e.p[(i + 1) % e.p.length]); if (s[0] < d) { d = s[0]; qx = s[1]; qz = s[2]; } } const en = dentro(e.p, p.x, p.z); if (!en && d >= r) continue; toco = true; const l = d || 1e-4; let nx = (p.x - qx) / l, nz = (p.z - qz) / l; if (en) { nx = -nx; nz = -nz; } p.x = qx + nx * (r + .002); p.z = qz + nz * (r + .002); }
       for (const c of gArb.en(p.x, p.z)) { if (y > c.h) continue; const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz), m = r + c.r; if (d < m) { toco = true; const l = d || 1; p.x = c.x + (d ? dx / l : 1) * m; p.z = c.z + (d ? dz / l : 0) * m; } }
       return toco; }
-    function piso(x, z, y) { let h = 0; for (const e of gCol.en(x, z)) if (e.tope > h && e.tope <= y + .5 && dentro(e.p, x, z)) h = e.tope; return h; }
+    function piso(x, z, y) { let h = 0; for (const e of gCol.en(x, z)) if (e.tope > h && e.tope <= y + .5 && dentro(e.p, x, z)) h = e.tope; return h || hondo(x, z); }
     function tapado(x, y, z) { for (const e of gCol.en(x, z)) if (!e.auto && y < e.tope + .3 && dentro(e.p, x, z)) return true; return false; }
 
     // rayo contra suelo, edificios, autos y troncos; devuelve la distancia al primer choque
@@ -322,7 +326,7 @@ var Mundo = (function () {
         if (!sinTroncos) for (const c of gArb.en(cx, cz)) { if (vistos.has(c)) continue; vistos.add(c); const fx = ox - c.x, fz = oz - c.z, A = dx * dx + dz * dz, B2 = fx * dx + fz * dz, C = fx * fx + fz * fz - c.r * c.r, D = B2 * B2 - A * C; if (A < 1e-9 || D < 0) continue; const u = (-B2 - Math.sqrt(D)) / A; if (u > 0 && u < t && oy + dy * u < c.h) t = u; }
         if (s >= t) return t; } }
 
-    return { real, preparar, alumbrar, botarTodo, rayo, grupo, cielo, lejos, mar, haz, faroMat, mats, visibles, chocar, piso, tapado, costaX, areaEn, viaCerca, enEdificio, libre, edif, tris, trisSuelo, completar, finos: () => lista.filter(g => g.userData.fino).map(g => g.userData.fino.userData.n), trozos: lista, letreros, lim: LIM, vias };
+    return { hondo, pozas, real, preparar, alumbrar, botarTodo, rayo, grupo, cielo, lejos, mar, haz, faroMat, mats, visibles, chocar, piso, tapado, costaX, areaEn, viaCerca, enEdificio, libre, edif, tris, trisSuelo, completar, finos: () => lista.filter(g => g.userData.fino).map(g => g.userData.fino.userData.n), trozos: lista, letreros, lim: LIM, vias };
   }
 
   function letrero(n, op) {
