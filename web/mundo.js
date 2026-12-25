@@ -224,7 +224,7 @@ var Mundo = (function () {
     const Ce = Object.assign({}, C, { trozo: vista(t => ({ liso: t.liso, casa: t.casa, torre: t.torre, comercio: t.comercio, techo: t.techo, som: t.som, hojas: nada, det: nada, letras: nada })) });
     const Ca = Object.assign({}, C, { trozo: vista(t => ({ liso: t.bajo, det: nada, hojas: t.bajoH, letras: nada, techo: t.techo, som: t.som })) });
     const Ch = Object.assign({}, C, { trozo: vista(t => ({ liso: t.liso, det: t.liso, hojas: t.hojas, letras: nada, techo: t.techo, som: t.som })) });
-    const quieto = { sombra: no, mancha: no, gCol: mudo, gArb: mudo, pon: no }, Fe = Object.assign({}, C, quieto, { trozo: () => obra.e }), Fa = Object.assign({}, C, quieto, { cerca: true, trozo: () => obra.a });
+    const quieto = { sombra: no, mancha: no, gCol: mudo, gArb: mudo, pon: no }, Fe = Object.assign({}, C, quieto, { fino: true, trozo: () => obra.e }), Fa = Object.assign({}, C, quieto, { cerca: true, trozo: () => obra.a });
     edif.forEach(e => { const c = centro(e.p); trozo(c[0], c[1]).edif.push(e); Serena.edificio(Ce, e); });
 
     // --- adornos ---
@@ -294,7 +294,7 @@ var Mundo = (function () {
     function botar(g) { const u = g.userData; u.fino.children.forEach(m => m.geometry.dispose()); g.remove(u.fino); u.fino = null; u.bajos.forEach(m => { m.visible = true; }); }
     function visibles(cx, cz, lejosM, todo) { let n = 0; Serena.viento.value = (Date.now() % 1e6) / 1000; Real.uni.uViento.value = Serena.viento.value; const dc = Math.min(85, lejosM * .085); let mejor = null, md = dc;
       for (const g of lista) { const u = g.userData, d = Math.max(Math.abs(u.x - cx), Math.abs(u.z - cz)) - CH / 2; g.visible = d < lejosM; if (g.visible) n++; if (u.fino) { if (d > dc + 45) botar(g); } else if (d < md && !(obra && obra.g === g)) { md = d; mejor = g; } }
-      if (!obra && mejor) empezar(mejor); if (obra) avanzar(todo ? 1e6 : 9);
+      if (!obra && mejor) empezar(mejor); if (obra) { if (todo) avanzar(1e6); else { const h = performance.now(); let k = 0; do avanzar(1); while (obra && ++k < 14 && performance.now() - h < 4); } } // de a poco, para que no se note
       for (const l of letreros) { const d = Math.hypot(l.x - cx, l.z - cz); if (d < 95 && !l.g) { l.g = letrero(l.n, op); l.g.position.set(l.x, 0, l.z); grupo.add(l.g); } else if (d > 140 && l.g) { grupo.remove(l.g); l.g.traverse(o => { if (o.isMesh) { o.geometry.dispose(); if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); l.g = null; } } return n; }
     const completar = (x, z, m) => { for (let i = 0; i < 40; i++) { visibles(x, z, m, true); if (!obra && !lista.some(g => !g.userData.fino && Math.max(Math.abs(g.userData.x - x), Math.abs(g.userData.z - z)) - CH / 2 < Math.min(85, m * .085))) break; } };
     // pasto en 3D: donde hay cesped o terreno natural, lejos de calles, casas y arena

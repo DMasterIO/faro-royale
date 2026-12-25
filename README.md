@@ -18,7 +18,7 @@ Luego abre http://localhost:8000. No abras `index.html` directo, porque carga `m
 - `web/serena.js`: texturas pintadas, paletas y dibujo de casas, edificios, techos de teja y locales.
 - `web/lugares.js`: adornos (palmas, faroles, autos, kioscos), Faro Monumental y otros lugares conocidos.
 - `web/mundo.js`: arma la ciudad 3D con el mapa y los dos anteriores, con suelo, colisiones y personaje. Cada trozo de 240 m tiene una versión simple y otra con detalle, que se arma al acercarse.
-- `web/realista.js`: modo realista. Mismo mapa y reglas, con materiales y cielo fotografiados (`web/real/`), relieve, mar, sombras, follaje, autos, personas, pasto en 3D y efectos finales (oclusión, resplandor y rayos de sol). Los efectos finales van solo en computador o con calidad Alta.
+- `web/realista.js`: modo realista. Mismo mapa y reglas, con materiales y cielo fotografiados (`web/real/`), relieve en balcones, ventanas y puertas (`relieve`, `balcon`, `puerta`), mar, sombras, follaje, autos, personas, pasto en 3D y efectos finales (oclusión, resplandor y rayos de sol). Los efectos finales van solo en computador o con calidad Alta.
 - `web/real/`: materiales escaneados, hojas, cielo y personas, 6 MB. Se bajan solo al usar el modo realista; si no llegan, el juego usa texturas generadas por código.
 - `web/agua.js`: piscinas y lagunas con superficie propia, olas con volumen, gotas, espuma y anillos, en los dos estilos.
 - `web/carta.js`: mapa completo, minimapa y brújula.
