@@ -38,6 +38,8 @@ Luego abre http://localhost:8000. No abras `index.html` directo, porque carga `m
 
 Quien crea la sala comparte un código de 5 letras o el enlace con `?sala=CODIGO`, y decide cuándo parte. Caben 8 personas; los bots completan 30.
 
+- El anfitrión elige los gráficos y todos juegan con los mismos. No se puede partir hasta que todos los tengan cargados.
+- Si el canal de alguien no llega al anfitrión, sus posiciones van por el canal común. Si alguien pierde la conexión y vuelve, sigue en la partida.
 - Usa solo Broadcast y Presence de Supabase Realtime, en canales públicos: no hay tablas, cuentas ni nada guardado.
 - El aparato del anfitrión mueve los bots y la zona, y reparte las posiciones hasta 5 veces por segundo. Con más personas baja el ritmo, para no pasar los 100 mensajes por segundo del plan gratis. Si el anfitrión se va, sigue quien entró después.
 - Cada aparato decide su propia vida y sus disparos. Sirve para jugar entre amigos; no evita trampas.
