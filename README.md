@@ -62,7 +62,7 @@ MODULOS=/ruta/node_modules xvfb-run node pruebas/punteria.js /tmp
 node pruebas/tablero.js
 ```
 
-`rondas.js` juega rondas completas con un piloto automático (cantidad, dificultad y semilla). `TRUCO=1` lo devuelve a la zona cuando se pierde, para llegar al final. `ajustes.js` revisa los ajustes y el disparo automático (con `TACTIL=tactil`). `punteria.js` mide acierto y daño. `tablero.js` revisa que los controles no se pisen. `faro.js` sube la escalinata del Faro. `estilo.js` cambia de caricatura a realista en plena ronda y revisa que no se pierda nada. `ESTILO=realista` corre cualquier prueba en ese modo; `GL2=/ruta/node_modules` con `gl@9.0.0-rc.9` usa WebGL2 en `render.js`. `peso.js salida vista...` cuenta triángulos y dibujos; `LEJOS=620` imita la distancia inicial de un teléfono.
+`rondas.js` juega rondas completas con un piloto automático (cantidad, dificultad y semilla). `TRUCO=1` lo devuelve a la zona cuando se pierde, para llegar al final. `zoom.js` revisa apuntar de cerca con mouse y con la lupa. `ajustes.js` revisa los ajustes y el disparo automático (con `TACTIL=tactil`). `punteria.js` mide acierto y daño. `tablero.js` revisa que los controles no se pisen. `faro.js` sube la escalinata del Faro. `estilo.js` cambia de caricatura a realista en plena ronda y revisa que no se pierda nada. `ESTILO=realista` corre cualquier prueba en ese modo; `GL2=/ruta/node_modules` con `gl@9.0.0-rc.9` usa WebGL2 en `render.js`. `peso.js salida vista...` cuenta triángulos y dibujos; `LEJOS=620` imita la distancia inicial de un teléfono.
 
 ## Licencias
 

@@ -30,7 +30,7 @@ h1,h2{font:400 32px/1.05 "Lilita One","Arial Black",sans-serif;margin:0}
 #carga{font:400 22px/1.2 "Lilita One","Arial Black",sans-serif;color:var(--crema);text-shadow:0 2px 0 var(--mar2)}
 /* tablero */
 #hud{position:fixed;inset:0;pointer-events:none}
-#hud button{pointer-events:auto}
+#hud button{pointer-events:auto;touch-action:none}
 #mini{position:absolute;top:10px;right:10px;width:var(--mm);height:var(--mm);padding:0;border:4px solid var(--crema);border-radius:20px;box-shadow:0 4px 0 #0a4c6088;overflow:hidden;background:#2aa6ba}
 #mini canvas{width:100%;height:100%;display:block}
 :root{--mm:clamp(112px,27vmin,184px)}
@@ -72,6 +72,7 @@ h1,h2{font:400 32px/1.05 "Lilita One","Arial Black",sans-serif;margin:0}
 .redondo svg{width:58%;height:58%;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .redondo small{position:absolute;right:-2px;top:-4px;min-width:22px;height:22px;border-radius:11px;background:var(--tinta);font:800 13px/22px Nunito,sans-serif;padding:0 5px}
 #hud .redondo{opacity:var(--op,.9)}#hud .redondo.vacio{opacity:calc(var(--op,.9)*.55)}
+#mirar.activo{background:var(--sol);color:var(--tinta);box-shadow:0 5px 0 var(--tinta)}#mirar.activo .mas{display:none}
 .redondo::before{content:"";position:absolute;inset:-7px;border-radius:50%}
 #curar{width:58px;height:58px}
 #editor{position:fixed;left:50%;top:8px;transform:translateX(-50%);width:min(430px,calc(100vw - 16px));background:var(--crema);border-radius:16px;padding:9px 14px;display:grid;gap:7px;box-shadow:0 4px 0 var(--tinta)}
@@ -145,7 +146,7 @@ h1,h2{font:400 32px/1.05 "Lilita One","Arial Black",sans-serif;margin:0}
   <button id="fuego" class="redondo fuerte" aria-label="Disparar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><path d="M12 2v6M12 16v6M2 12h6M16 12h6"/></svg></button>
   <button id="saltar" class="redondo" aria-label="Saltar"><svg viewBox="0 0 24 24"><path d="M5 13l7-8 7 8M5 20l7-8 7 8"/></svg></button>
   <button id="recargar" class="redondo" aria-label="Recargar"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v5h-5"/></svg></button>
-  <button id="mirar" class="redondo" aria-label="Apuntar de cerca"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M10.5 7.5v6M7.5 10.5h6"/></svg></button>
+  <button id="mirar" class="redondo" aria-label="Apuntar de cerca"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M7.5 10.5h6"/><path class="mas" d="M10.5 7.5v6"/></svg></button>
   <button id="curar" class="redondo" aria-label="Curarse"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg><small id="nCurar">0</small></button>
 </div>
 <section id="mapa" hidden>
