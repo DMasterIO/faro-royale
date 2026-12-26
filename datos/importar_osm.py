@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Convierte los .osm(.gz) de OpenStreetMap en web/mapa.json para Faro Royale.
-Uso: python3 -I importar_osm.py CARPETA_OSM SALIDA.json
-Datos (c) colaboradores de OpenStreetMap, licencia ODbL 1.0."""
-import sys, glob, gzip, json, math, random, re, os, xml.etree.ElementTree as E
+Uso: python3 -I importar_osm.py CARPETA_OSM SALIDA.json PLANTAS.csv.gz
+Datos (c) colaboradores de OpenStreetMap, licencia ODbL 1.0.
+PLANTAS: recorte de Google Open Buildings v3 (CC BY 4.0 u ODbL 1.0), columnas latitud, longitud, area, confianza y poligono."""
+import sys, glob, gzip, csv, json, math, random, re, os, xml.etree.ElementTree as E
 from collections import defaultdict
 LAT0, LON0 = -29.905667, -71.274272            # Faro Monumental
 KX, KZ = 111320 * math.cos(math.radians(LAT0)), 110860
@@ -162,6 +163,12 @@ for refs, t in W.values():
 for mem, t in R.values():
     if t.get('type') == 'multipolygon' and 'building' in t:
         for p in anillos(mem): pon_edif(t, p)
+# Corregidos mirando fotos libres de Wikimedia Commons: pisos y estilo (e) de los edificios que rodean al Faro y de las torres de La Marina
+FOTO = [((80, 114), dict(k='torre', h=29.0, e=2)), ((155, 61), dict(k='torre', h=26.1, e=4)), ((133, -53), dict(k='bloque', h=11.6, x='hotelfaro'))]
+for (x, z), o in FOTO: min(edif, key=lambda e: math.dist(cen(e['p']), (x, z))).update(o)
+for e in edif:
+    c = cen(e['p'])
+    if e['k'] == 'torre' and c[1] > 2570 and c[0] < -440: e['e'] = 0; e['h'] = max(e['h'], 26.1)
 reales = len(edif)
 
 # --- casas de relleno: solo en suelo urbano marcado en OSM que aparece vacio ---
@@ -201,26 +208,88 @@ def cabe(p):
     for q in GE[(int(c[0]//40), int(c[1]//40))]:
         if any(dentro(p, *s) for s in q): return False
     return True
-def lotes(v, paso, dists):
-    ac = paso/2
-    for a, b in zip(v['p'], v['p'][1:]):
+# Plantas detectadas desde satelite (Google Open Buildings v3, CC BY 4.0 / ODbL 1.0) donde OSM no dibuja edificio.
+# La planta es real; el alto y el tipo son una estimacion por tamano, vecinos y distancia al mar.
+def dentro_de(p, listas):                      # fraccion de p tapada por otros edificios
+    b = bbox(p); n = k = 0
+    for i in range(6):
+        for j in range(6):
+            x, z = b[0]+(b[2]-b[0])*(i+.5)/6, b[1]+(b[3]-b[1])*(j+.5)/6
+            if not dentro(p, x, z): continue
+            n += 1; k += any(dentro(q, x, z) for q in listas[(int(x//40), int(z//40))])
+    return k/n if n else 1
+def pisa_calle(p):
+    for x, z in muestra(p, 0):
+        for w, a, b in G[(int(x//40), int(z//40))]:
+            if dseg(x, z, a, b) < w+.5: return True
+    return False
+sat = []
+if len(sys.argv) > 3:
+    for r in csv.reader(gzip.open(sys.argv[3], 'rt')):
+        if float(r[3]) < .7 or float(r[2]) < 16: continue
+        p = [((float(q.split()[0])-LON0)*KX-1.0, -(float(q.split()[1])-LAT0)*KZ-.5) for q in re.search(r'\(\((.*?)\)', r[4]).group(1).split(',')]
+        sat.append((float(r[3]), p))
+sat.sort(key=lambda q: -q[0]); caen = defaultdict(int); nuevos = []
+for conf, p in sat:
+    p = anillo(p, .45); c = cen(p)
+    if len(p) < 3 or not en(c, -3): continue
+    if uso(*c) in ('agua', 'arena', 'cancha', 'humedal') or c[0]-costaX(c[1]) < 45: caen['suelo'] += 1; continue
+    if dentro_de(p, GE) > .12 or dentro(p, *c) and any(dentro(p, *cen(q)) for q in GE[(int(c[0]//40), int(c[1]//40))]): caen['ya_esta'] += 1; continue
+    for _ in range(5):
+        if not pisa_calle(p): break
+        p = [(c[0]+(x-c[0])*.9, c[1]+(z-c[1])*.9) for x, z in p]
+    else: caen['calle'] += 1; continue
+    reg(p); nuevos.append((p, cen(p), abs(area(p))))
+# bloques de departamentos: varias plantas casi iguales, juntas
+grandes = [e for e in edif if e['k'] in ('torre', 'bloque', 'comercio')]
+def parte_L(p):                                # planta en L: dos cuerpos con su propio tejado
+    n = len(p); g = 1 if area(p) > 0 else -1
+    for i in range(6):
+        a, b, c = p[i-1], p[i], p[(i+1) % 6]
+        if ((b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]))*g >= 0: continue
+        v = [p[(i+j) % 6] for j in range(6)]; d = (v[0][0]-v[5][0], v[0][1]-v[5][1]); q, r = v[2], v[3]; e = (r[0]-q[0], r[1]-q[1]); den = d[0]*e[1]-d[1]*e[0]
+        if abs(den) < 1e-6: return None
+        t = (d[1]*(v[0][0]-q[0])-d[0]*(v[0][1]-q[1]))/-den; x = (q[0]+e[0]*t, q[1]+e[1]*t)
+        if not .05 < t < .95: return None
+        return [[v[0], v[1], v[2], x], [x, v[3], v[4], v[5]]]
+def rect_de(p, f):                             # si casi llena su rectangulo, se usa el rectangulo
+    m = None
+    for a, b in zip(p, p[1:]+p[:1]):
         l = math.dist(a, b)
-        if l < .1: continue
-        ux, uz = (b[0]-a[0])/l, (b[1]-a[1])/l
-        while ac < l:
-            for s in (1, -1):
-                for d0 in dists:
-                    w, d = random.uniform(8, 11.5), random.uniform(8, 11); o = v['w']/2+d0+d/2+random.uniform(0, 1.2)
-                    c = (a[0]+ux*ac-uz*s*o, a[1]+uz*ac+ux*s*o)
-                    p = [(c[0]+ux*i*w/2-uz*j*d/2, c[1]+uz*i*w/2+ux*j*d/2) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-                    if cabe(p):
-                        reg(p); edif.append(dict(k='casa', h=random.choice((3.1, 5.6, 5.8, 5.6)), r=0, a=1, p=[(r1(x), r1(z)) for x, z in p]))
-            ac += paso
-        ac -= l
-for v in vias:
-    if v['k'] == 'calle': lotes(v, 12.6, (4.2, 17))
-for v in vias:
-    if v['k'] in ('servicio', 'avenida'): lotes(v, 14, (5,))
+        if l < .5: continue
+        ux, uz = (b[0]-a[0])/l, (b[1]-a[1])/l; u = [x*ux+z*uz for x, z in p]; v = [-x*uz+z*ux for x, z in p]; A = (max(u)-min(u))*(max(v)-min(v))
+        if m is None or A < m[0]: m = (A, [(q*ux-w*uz, q*uz+w*ux) for q, w in ((min(u), min(v)), (max(u), min(v)), (max(u), max(v)), (min(u), max(v)))])
+    return m[1] if abs(area(p)) > f*m[0] else None
+def caja(p):                                   # largo y ancho del menor rectangulo que contiene la planta
+    m = None
+    for a, b in zip(p, p[1:]+p[:1]):
+        l = math.dist(a, b)
+        if l < .5: continue
+        ux, uz = (b[0]-a[0])/l, (b[1]-a[1])/l; u = [x*ux+z*uz for x, z in p]; v = [-x*uz+z*ux for x, z in p]
+        L, H = max(u)-min(u), max(v)-min(v)
+        if m is None or L*H < m[0]*m[1]: m = (max(L, H), min(L, H))
+    return m
+for p, c, A in nuevos:
+    L, H = caja(p); junto = any(math.dist(c, q) < 7 for e in grandes for q in muestra(e['p'], 0)[1::3]) or sum(1 for e in grandes if math.dist(c, cen(e['p'])) < 75) >= 1
+    if junto and L > 13 and L > 2.1*H and H < 15.5 and A > .8*L*H:      # filas de estacionamiento techado de los condominios
+        edif.append(dict(k='caseta', x='cobertizo', h=2.6, r=1, s=1, a=1, p=[(r1(x), r1(z)) for x, z in p])); continue
+    d = c[0]-costaX(c[1]); gem = sum(1 for q, e, B in nuevos if q is not p and math.dist(c, e) < 75 and abs(B-A) < A*.13) if 170 < A < 900 else 0
+    if A < 42: k, h = 'caseta', 2.7
+    elif A > 330 and d < 300: k, h = 'bloque', random.choice((4, 5, 5))*2.9
+    elif gem >= 3 and A > 190: k, h = 'bloque', 4*2.9
+    elif A > 420: k, h = 'comercio', 5.8 if A < 1200 else 7
+    else: k, h = 'casa', 2.95 if A < 70 else random.choice((3.1, 5.7, 5.8) if gem < 3 else (5.7, 5.8))
+    ps = [p]
+    if k in ('casa', 'caseta') and len(p) != 4:
+        q = rect_de(p, .86); ps = [q] if q else (len(p) == 6 and parte_L(p)) or [p]
+        if len(ps) == 2: ps.sort(key=lambda q: -abs(area(q)))
+    for i, q in enumerate(ps):
+        if abs(area(q)) < 5: continue
+        o = dict(k=k, h=r1(h if not i or random.random() < .55 else 2.95), r=1, s=1, a=1, p=[(r1(x), r1(z)) for x, z in q])
+        if i: o['x'] = 'ala'
+        elif k == 'caseta': o['x'] = 'bodega'
+        edif.append(o)
+print('satelite', len(sat), 'puestos', len(nuevos), dict(caen))
 
 # --- hitos ---
 hitos = [dict(k='faro', n='Faro Monumental', x=r1(faro[0]), z=r1(faro[1]))]
@@ -236,6 +305,13 @@ for x, z, t in N.values():
     elif t.get('natural') == 'beach' and t.get('name'): hitos.append(dict(k='playa', n=t['name'], x=r1(x), z=r1(z)))
 arboles = [(r1(x), r1(z), 1 if 'palm' in (t.get('species', '')+t.get('genus', '')+t.get('leaf_type', '')).lower() else 0) for x, z, t in N.values() if t.get('natural') == 'tree' and en((x, z))]
 
+# semaforos, paraderos y pasos de cebra, cada uno donde OSM lo marca
+junta = lambda q, m: [a for i, a in enumerate(q) if not any(math.dist(a, b) < m for b in q[:i])]
+semaforos = junta([(r1(x), r1(z)) for x, z, t in N.values() if t.get('highway') == 'traffic_signals' and en((x, z))], 9)
+paraderos = [(r1(x), r1(z)) for x, z, t in N.values() if t.get('highway') == 'bus_stop' and en((x, z))]
+cruces = junta([(r1(x), r1(z)) for x, z, t in N.values() if t.get('highway') == 'crossing' and t.get('crossing') != 'unmarked' and en((x, z))], 4)
+muros = [dict(k=t['barrier'], p=[(r1(a), r1(b)) for a, b in simp(pts(refs), .3)]) for refs, t in W.values() if t.get('barrier') in ('wall', 'fence', 'hedge') and len(refs) > 1 and en(cen(pts(refs)))]
+print('semaforos', len(semaforos), 'paraderos', len(paraderos), 'cruces', len(cruces), 'muros', len(muros))
 for refs, t in W.values():
     if t.get('man_made') == 'breakwater': hitos.append(dict(k='rocas', n='Defensa costera', x=0, z=0, p=[(r1(a), r1(b)) for a, b in pts(refs)]))
     elif t.get('leisure') == 'playground' and en(cen(pts(refs))): c = cen(pts(refs)); hitos.append(dict(k='juegos', n='Juegos infantiles', x=r1(c[0]), z=r1(c[1])))
@@ -258,9 +334,9 @@ sectores = [dict(n=n, c=c, p=p) for n, c, p in sect]
 centros = {'Las Parcelas': (1050, 2050), 'Vegas Sur': (900, 900), 'El Faro': (190, 60), 'Puerta del Mar': (1000, -560)}
 for s in sectores: s['c0'] = centros.get(s['n']) or [r1(v) for v in cen(s['p'])]
 
-meta = dict(fuente='© colaboradores de OpenStreetMap', licencia='ODbL 1.0', origen=[LAT0, LON0], limites=LIM, edificios_reales=reales, casas_relleno=len(edif)-reales, con_pisos_en_osm=est['con_pisos'])
+meta = dict(fuente='© colaboradores de OpenStreetMap', fuente2='Plantas de edificios: Google Open Buildings', licencia='ODbL 1.0', origen=[LAT0, LON0], limites=LIM, edificios_reales=reales, edificios_satelite=len(edif)-reales, con_pisos_en_osm=est['con_pisos'])
 lin = lambda a: '[\n'+',\n'.join(json.dumps(x, ensure_ascii=False, separators=(',', ':')) for x in a)+'\n]'
 with open(sys.argv[2], 'w') as f:
-    f.write('{"meta":'+json.dumps(meta, ensure_ascii=False)+',\n"costa":'+json.dumps([(r1(a), r1(b)) for a, b in costa], separators=(',', ':'))+',\n"sectores":'+lin(sectores)+',\n"hitos":'+lin(hitos)+',\n"arboles":'+lin(arboles)+',\n"areas":'+lin(areas)+',\n"vias":'+lin(vias)+',\n"edificios":'+lin(edif)+'}\n')
+    f.write('{"meta":'+json.dumps(meta, ensure_ascii=False)+',\n"costa":'+json.dumps([(r1(a), r1(b)) for a, b in costa], separators=(',', ':'))+',\n"sectores":'+lin(sectores)+',\n"hitos":'+lin(hitos)+',\n"arboles":'+lin(arboles)+',\n"semaforos":'+json.dumps(semaforos)+',\n"paraderos":'+json.dumps(paraderos)+',\n"cruces":'+json.dumps(cruces)+',\n"muros":'+lin(muros)+',\n"areas":'+lin(areas)+',\n"vias":'+lin(vias)+',\n"edificios":'+lin(edif)+'}\n')
 from collections import Counter
 print(meta, 'vias', len(vias), Counter(v['k'] for v in vias), 'areas', Counter(a['t'] for a in areas), Counter(e['k'] for e in edif), 'faro', faro, 'arboles', len(arboles), 'hitos', len(hitos))

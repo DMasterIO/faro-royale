@@ -44,4 +44,4 @@ c, m = neutro(mata, .55); y = np.linspace(1.12, .45, 512)[:, None, None]; Image.
 # cielo: mitad de arriba del panorama, revelado con la misma curva que usa el juego
 import os
 sys.path.insert(0, D); from hdr import lee
-a = lee(f"{D}/kloofendal_48d_partly_cloudy_puresky.hdr")[:1024]; m = a[985:1012].mean((0, 1)); x = a * 1.12; q = np.clip((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0, 1) ** (1 / 2.2); print("horizonte", (q[985:1012].mean((0, 1)) * 255).round()); Image.fromarray((q * 255 + .5).astype(np.uint8)).save(f"{S}/cielo.jpg", quality=84, optimize=True)
+a = lee(f"{D}/qwantani_noon_puresky.hdr")[:1024] * 2.7; m = a[985:1012].mean((0, 1)); x = a * 1.12; q = np.clip((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0, 1) ** (1 / 2.2); print("horizonte", (q[985:1012].mean((0, 1)) * 255).round()); Image.fromarray((q * 255 + .5).astype(np.uint8)).save(f"{S}/cielo.jpg", quality=88, optimize=True)

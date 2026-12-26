@@ -16,8 +16,8 @@ var Carta = (function () {
     const ord = [["paseo", "#dcb888", 0], ["servicio", "#d3cfc4", 0], ["ciclovia", "#e07a5e", 0], ["calle", "#ffffff", 2.4], ["avenida", "#ffd35c", 3.5], ["ruta", "#ff9d52", 4]];
     ord.forEach(o => { if (o[2]) mapa.vias.forEach(v => { if (v.k === o[0]) { g.strokeStyle = "#8c8266"; g.lineWidth = v.w + o[2]; trazo(g, v.p); g.stroke(); } }); });
     ord.forEach(o => mapa.vias.forEach(v => { if (v.k === o[0]) { g.strokeStyle = o[1]; g.lineWidth = Math.max(v.w, o[2] ? 6 : 2.2); trazo(g, v.p); g.stroke(); } }));
-    mapa.edificios.forEach(e => { g.fillStyle = "rgba(60,50,80,.22)"; const s = Math.min(9, e.h * .3); trazo(g, e.p.map(q => [q[0] + s, q[1] + s]), true); g.fill(); });
-    mapa.edificios.forEach(e => { g.fillStyle = e.k === "torre" || e.k === "bloque" ? "#f08a6a" : e.k === "comercio" ? "#6fb7d6" : e.r ? "#e2a06f" : "#e8c199"; trazo(g, e.p, true); g.fill(); });
+    mapa.edificios.forEach(e => { if (e.x === "cobertizo") return; g.fillStyle = "rgba(60,50,80,.22)"; const s = Math.min(9, e.h * .3); trazo(g, e.p.map(q => [q[0] + s, q[1] + s]), true); g.fill(); });
+    mapa.edificios.forEach(e => { if (e.x === "cobertizo") return; g.fillStyle = e.k === "torre" || e.k === "bloque" ? "#f08a6a" : e.k === "comercio" ? "#6fb7d6" : e.r ? "#e2a06f" : "#e8c199"; trazo(g, e.p, true); g.fill(); });
     return { c, x: L[0] - MG, z: L[1] - MG, esc: ESC, w, h };
   }
   function pin(g, x, y, s) { g.save(); g.translate(x, y); g.scale(s, s); g.beginPath(); g.arc(0, -15, 9, Math.PI * .85, Math.PI * .15); g.lineTo(0, 0); g.closePath(); g.fillStyle = "#d43f2c"; g.strokeStyle = "#fff4d9"; g.lineWidth = 2.5; g.fill(); g.stroke(); g.beginPath(); g.arc(0, -16, 3.4, 0, 7); g.fillStyle = "#fff4d9"; g.fill(); g.restore(); }
