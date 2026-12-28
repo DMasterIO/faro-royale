@@ -18,10 +18,11 @@ var Combate = (function () {
   const rgb = M.rgb;
 
   // ---------- modelos ----------
-  let geos = {}, mat = null; const matG = () => mat = mat || (Real.G.on ? Real.mat({ gente: true }) : new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }));
+  let geos = {}, mat = null; const matG = () => mat = mat || (Real.G.on ? Real.mat({ gente: true }) : Graf.pintar(new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }), { objeto: 1 }));
+  const hecha = L => { Graf.S.plana = false; const g = L.geo(); return Real.G.on ? g : Graf.normales(g); };
   function olvidar() { Object.values(geos).forEach(g => g.dispose()); geos = {}; if (mat) mat.dispose(); mat = null; }
   function modelo(t) {
-    if (!geos[t]) { const L = new M.Malla(), k = h => rgb(h), osc = k("#2f3550"), c = (x, y, z, a, b, d, q) => L.caja(x, y, z, a, b, d, 0, k(q)); // apunta hacia -y (el brazo levantado la deja mirando al frente)
+    if (!geos[t]) { Graf.S.plana = !Real.G.on; const L = new M.Malla(), k = h => rgb(h), osc = k("#2f3550"), c = (x, y, z, a, b, d, q) => L.caja(x, y, z, a, b, d, 0, k(q)); // apunta hacia -y (el brazo levantado la deja mirando al frente)
       const f = { // se arman mirando a -z y luego se giran
         chala: () => { c(0, 0, -.2, .2, .07, .52, "#c98a4a"); c(0, .06, -.3, .22, .05, .1, "#d43f2c"); c(0, .06, -.12, .22, .05, .07, "#d43f2c"); },
         chicharra: () => { c(0, 0, -.22, .13, .17, .5, "#2aa8b8"); c(0, .16, -.2, .07, .05, .34, "#fff4dc"); c(0, -.2, .0, .11, .24, .14, "#2f3550"); c(0, .02, -.52, .08, .09, .14, "#2f3550"); },
@@ -29,16 +30,16 @@ var Combate = (function () {
         copao: () => { c(0, 0, -.2, .16, .18, .5, "#8a5c3a"); c(-.05, .06, -.72, .09, .1, .62, "#5cb04a"); c(.05, .06, -.72, .09, .1, .62, "#4a9e57"); c(0, -.06, .2, .12, .2, .34, "#8a5c3a"); },
         ojo: () => { c(0, 0, -.25, .13, .16, .66, "#fff0c9"); c(0, .04, -.95, .07, .08, .8, "#d43f2c"); c(0, .2, -.25, .11, .12, .38, "#2f3550"); c(0, -.06, .24, .11, .2, .36, "#8a5c3a"); c(0, -.18, .0, .09, .2, .12, "#2f3550"); },
         papayas: () => { L.caja(0, -.04, -.4, .3, .3, .95, 0, k("#5b8def")); L.caja(0, -.07, -.9, .36, .36, .16, 0, k("#ffc93a")); L.bola(0, .1, -.98, .13, .13, .13, k("#ff8a3a"), 1); c(0, -.24, -.1, .1, .24, .13, "#2f3550"); }
-      }; (f[t] || f.chicharra)(); void osc; geos[t] = L.geo(); }
+      }; (f[t] || f.chicharra)(); void osc; geos[t] = hecha(L); }
     return new T.Mesh(geos[t], matG()); }
   function objeto(t) {
     if (ARMAS[t]) { const m = modelo(t); m.scale.setScalar(1.5); return m; }
-    if (!geos[t]) { const L = new M.Malla(), k = rgb;
+    if (!geos[t]) { Graf.S.plana = !Real.G.on; const L = new M.Malla(), k = rgb;
       if (t === "cura") { L.cono(0, 0, 0, .2, .22, .42, 10, k("#ff9a3c"), true); L.cono(0, .42, 0, .23, .23, .1, 10, k("#fff4dc"), true); L.caja(0, .12, -.2, .2, .18, .06, 0, k("#fff4dc")); }
       else if (t === "escudo") { L.cono(0, 0, 0, .3, .3, .1, 12, k("#8fb04a"), true); L.cono(0, .1, 0, .24, .12, .3, 12, k("#c9d36a"), true); L.cono(0, .4, 0, .1, .02, .16, 8, k("#2aa8b8")); }
       else if (t === "balas") { L.caja(0, 0, 0, .46, .26, .3, 0, k("#4b6b3c"), k("#6f9455")); L.caja(0, .26, 0, .3, .06, .16, 0, k("#ffc93a")); }
       else { L.caja(0, 0, 0, 1.25, .62, .8, 0, k("#2aa8b8"), k("#1d7f8c")); L.caja(0, .62, 0, 1.33, .26, .88, 0, k("#fff0c9"), k("#ffe3a3")); [-.45, .45].forEach(x => L.caja(x, 0, 0, .13, .9, .92, 0, k("#d43f2c"))); L.caja(0, .5, -.44, .24, .26, .1, 0, k("#ffc93a")); }
-      geos[t] = L.geo(); }
+      geos[t] = hecha(L); }
     return new T.Mesh(geos[t], matG()); }
   const nuevaArma = (t, g) => ({ t, g: g || 0, b: ARMAS[t].m, r: ARMAS[t].m * 2 });
   const nombreArma = a => ARMAS[a.t].n + (GRADO[a.g].n ? " " + GRADO[a.g].n : "");
@@ -55,12 +56,13 @@ var Combate = (function () {
     for (let i = 0; i < 36; i++) { const m = new T.Mesh(pt, new T.MeshBasicMaterial({ color: 0xfff2a8, transparent: true, depthWrite: false, fog: false })); m.visible = false; g.add(m); trazas.push({ m, t: 0 }); }
     const bol = new T.IcosahedronGeometry(1, 1); for (let i = 0; i < 90; i++) { const m = new T.Mesh(bol, new T.MeshBasicMaterial({ transparent: true, depthWrite: false })); m.visible = false; g.add(m); motas.push({ m, t: 0 }); }
     let iT = 0, iM = 0; const v1 = new T.Vector3();
-    function traza(a, b, c, gr) { const q = trazas[iT = (iT + 1) % trazas.length], l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); if (l < .5) return; q.m.position.set(a[0], a[1], a[2]); q.m.scale.set(gr || .05, gr || .05, l); q.m.lookAt(v1.set(b[0], b[1], b[2])); q.m.material.color.set(c || "#fff2a8"); q.m.visible = true; q.t = q.T = .09; }
-    function mota(x, y, z, c, r, vx, vy, vz, vida, gv, cr) { const q = motas[iM = (iM + 1) % motas.length]; q.m.position.set(x, y, z); q.m.material.color.set(c); Object.assign(q, { r, vx, vy, vz, t: vida, T: vida, gv: gv || 0, cr: cr || 0 }); q.m.visible = true; q.m.scale.setScalar(r); }
+    function traza(a, b, c, gr) { const q = trazas[iT = (iT + 1) % trazas.length], l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); if (l < .5) return; q.m.position.set(a[0], a[1], a[2]); q.m.scale.set(gr || .05, gr || .05, l); q.m.lookAt(v1.set(b[0], b[1], b[2])); q.m.material.color.set(c || "#fff2a8").multiplyScalar(Real.G.on ? 1 : 2.1); q.m.visible = true; q.t = q.T = .09; }
+    const ARDE = { "#fff2a8": 2.4, "#ffb03a": 2.2, "#ff8a3a": 1.9 }; // fogonazos y fuego: brillan mas que el blanco
+    function mota(x, y, z, c, r, vx, vy, vz, vida, gv, cr) { const q = motas[iM = (iM + 1) % motas.length]; q.m.position.set(x, y, z); q.m.material.color.set(c); if (!Real.G.on && ARDE[c]) q.m.material.color.multiplyScalar(ARDE[c]); if (c === "#fff2a8") Graf.fuego(x, y, z, .55); Object.assign(q, { r, vx, vy, vz, t: vida, T: vida, gv: gv || 0, cr: cr || 0 }); q.m.visible = true; q.m.scale.setScalar(r); }
     const moja = (x, y, z) => y < .35 && y > -.3 && mundo.hondo(x, z) < -.02;
     const polvo = (x, y, z, c, n) => { if (o.agua && moja(x, y, z)) { o.agua.salpicar(x, z, .45); return; } for (let i = 0; i < (n || 3); i++) mota(x, y, z, c, .07 + R() * .08, (R() - .5) * 3, 1 + R() * 2.4, (R() - .5) * 3, .35, 7); };
     const fiesta = (x, y, z) => { for (let i = 0; i < 16; i++) mota(x, y + 1 + R(), z, elegir(["#ffc93a", "#e2574c", "#2aa8b8", "#fff4dc", "#8bc34a"]), .1 + R() * .1, (R() - .5) * 7, 2 + R() * 5, (R() - .5) * 7, .9, 11); mota(x, y + 1.1, z, "#ffffff", .5, 0, .5, 0, .3, 0, 5); };
-    const estallar = (x, y, z) => { if (o.agua && moja(x, Math.min(y, .3), z)) { for (let i = 0; i < 3; i++) o.agua.salpicar(x + (R() - .5) * 2, z + (R() - .5) * 2, 2); o.sonar("agua", Math.hypot(x - E.x, z - E.z), 1); } mota(x, y, z, "#ffb03a", .7, 0, 0, 0, .34, 0, 13); mota(x, y, z, "#fff4dc", .4, 0, 0, 0, .22, 0, 11); for (let i = 0; i < 12; i++) mota(x, y + .3, z, i % 2 ? "#ff8a3a" : "#2b2b33", .13, (R() - .5) * 13, 3 + R() * 6, (R() - .5) * 13, .7, 14); };
+    const estallar = (x, y, z) => { if (o.agua && moja(x, Math.min(y, .3), z)) { for (let i = 0; i < 3; i++) o.agua.salpicar(x + (R() - .5) * 2, z + (R() - .5) * 2, 2); o.sonar("agua", Math.hypot(x - E.x, z - E.z), 1); } Graf.fuego(x, y + .6, z, 2.2); mota(x, y, z, "#ffb03a", .7, 0, 0, 0, .34, 0, 13); mota(x, y, z, "#fff4dc", .4, 0, 0, 0, .22, 0, 11); for (let i = 0; i < 12; i++) mota(x, y + .3, z, i % 2 ? "#ff8a3a" : "#2b2b33", .13, (R() - .5) * 13, 3 + R() * 6, (R() - .5) * 13, .7, 14); };
     function efectos(dt) { for (const q of trazas) if (q.t > 0) { q.t -= dt; q.m.material.opacity = Math.max(0, q.t / q.T) * .9; if (q.t <= 0) q.m.visible = false; } for (const q of motas) if (q.t > 0) { q.t -= dt; q.vy -= q.gv * dt; q.m.position.x += q.vx * dt; q.m.position.y = Math.max(.05, q.m.position.y + q.vy * dt); q.m.position.z += q.vz * dt; q.r += q.cr * dt; q.m.scale.setScalar(q.r); q.m.material.opacity = Math.max(0, q.t / q.T); if (q.t <= 0) q.m.visible = false; } }
 
     // ---------- objetos en el suelo ----------

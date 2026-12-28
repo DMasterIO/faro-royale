@@ -8,6 +8,11 @@ var Agua = (function () {
     ondas: "uniform vec4 ondas[" + NO + "];\nvec2 golpes(vec2 p,float t){ vec2 s=vec2(0.0); for(int i=0;i<" + NO + ";i++){ vec4 o=ondas[i]; float e=t-o.z; if(e<0.0||e>2.6) continue; vec2 v=p-o.xy; float r=length(v)+0.001, f=r-e*2.3; s+=v/r*sin(f*5.5)*exp(-f*f*1.5)*o.w*(1.0-e/2.6); } return s; }\n",
     ola: "float serp(vec2 p){ return 11.0+6.0*sin(p.y*0.017+p.x*0.006)+5.0*sin(p.y*0.041-p.x*0.013); }\nfloat hay(vec2 p,float n){ return smoothstep(0.22,0.62,0.5+0.5*sin(p.y*0.023+n*2.4)); }\n" };
   const serp = (x, z) => 11 + 6 * Math.sin(z * .017 + x * .006) + 5 * Math.sin(z * .041 - x * .013), suave = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, hay = (z, n) => suave(.22, .62, .5 + .5 * Math.sin(z * .023 + n * 2.4));
+  // 9. reflejo plano: lo dibujado desde abajo del agua; donde no hay nada, el cielo
+  const REF = `uniform sampler2D uRe; uniform mat4 uReM; uniform float uReOn;
+  vec3 espejoG(vec3 p,vec3 N,vec3 V){ vec3 R=reflect(-V,N); R.y=abs(R.y)+0.02; vec3 c=cieloG(normalize(R)); if(uReOn>0.5){ vec4 q=uReM*vec4(p.x,0.0,p.z,1.0); vec4 e=texture2D(uRe,clamp(q.xy/q.w+N.xz*0.10,0.002,0.998)); c=mix(c,e.rgb,e.a); } return c; }
+  vec3 brilloG(vec3 N,vec3 V){ float h=max(dot(N,normalize(uDisco+V)),0.0); return vec3(1.0,0.92,0.72)*(smoothstep(0.9975,0.9992,h)*3.0+pow(h,90.0)*0.18)*(1.0-uNb); }
+  `;
   const vertMar = real => GL.ola + "attribute float d; varying float vd; varying vec3 w; varying float z; uniform float t; void main(){ vd=d; w=position; float per=" + (real ? "31.0" : "24.0") + ", f=d+t*" + (real ? "2.1" : "2.6") + "+serp(w.xz), o=mod(f,per), c=o-" + (real ? "15.5" : "12.0") + ", h=c<0.0?smoothstep(-3.6,0.0,c):smoothstep(9.0,0.0,c); w.y+=(h*0.95*hay(w.xz,floor(f/per))+0.10*sin(w.z*0.21+t*1.1+w.x*0.13))*smoothstep(80.0,34.0,d)*smoothstep(0.5,13.0,d); vec4 q=modelViewMatrix*vec4(w,1.0); z=-q.z; gl_Position=projectionMatrix*q; }";
   const distBorde = (p, x, z) => { let m = 1e9; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length], vx = b[0] - a[0], vz = b[1] - a[1], l = vx * vx + vz * vz || 1, k = Math.max(0, Math.min(1, ((x - a[0]) * vx + (z - a[1]) * vz) / l)), d = Math.hypot(x - a[0] - vx * k, z - a[1] - vz * k); if (d < m) m = d; } return m; };
 
@@ -18,7 +23,7 @@ var Agua = (function () {
       T.ShapeUtils.triangulateShape(v, []).forEach(f => parte([v[f[0]].x, v[f[0]].y], [v[f[1]].x, v[f[1]].y], [v[f[2]].x, v[f[2]].y], 0)); }
     const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(P, 3)); g.setAttribute("d", new T.Float32BufferAttribute(D, 1)); g.setAttribute("na", new T.Float32BufferAttribute(G, 1));
     const cab = "varying float vd,vn,z; varying vec3 w; uniform float t,fn,ff; uniform vec3 fc;\n" + GL.ondas;
-    const m = new T.ShaderMaterial({ side: T.DoubleSide, transparent: true, depthWrite: false, uniforms: Object.assign({ t: { value: 0 }, fc: { value: new T.Color() }, fn: { value: 300 }, ff: { value: 1200 }, ondas }, real ? { uRuido: Real.uni.uRuido, uCielo: Real.uni.uCielo, sol: { value: Real.G.sol } } : {}),
+    const m = new T.ShaderMaterial({ side: T.DoubleSide, transparent: true, depthWrite: false, uniforms: Object.assign({ t: { value: 0 }, fc: { value: new T.Color() }, fn: { value: 300 }, ff: { value: 1200 }, ondas }, real ? { uRuido: Real.uni.uRuido, uCielo: Real.uni.uCielo, sol: { value: Real.G.sol } } : Graf.U),
       vertexShader: "attribute float d,na; varying float vd,vn,z; varying vec3 w; void main(){ vd=d; vn=na; w=position; vec4 q=modelViewMatrix*vec4(position,1.0); z=-q.z; gl_Position=projectionMatrix*q; }",
       fragmentShader: real ? Real.G.comun + cab + `uniform vec3 sol; uniform sampler2D uRuido; uniform samplerCube uCielo;
         void main(){ vec2 p=w.xz; float ce=smoothstep(120.0,8.0,z); vec2 s=(texture2D(uRuido,p*0.05+vec2(t*0.016,t*0.009)).gb-0.5)*0.34+(texture2D(uRuido,p.yx*0.19-vec2(t*0.03,t*0.021)).gb-0.5)*0.26*ce+golpes(p,t)*0.42;
@@ -26,8 +31,14 @@ var Agua = (function () {
         vec2 q=p+s*1.6; float c1=texture2D(uRuido,q*0.16+vec2(t*0.021,0.0)).r, c2=texture2D(uRuido,q*0.17-vec2(0.0,t*0.024)).r, ca=pow(1.0-abs(c1-c2)*3.2,7.0); ca=clamp(ca,0.0,1.0);
         vec3 pi=mix(vec3(0.20,0.50,0.52),vec3(0.03,0.24,0.32),smoothstep(0.0,3.0,vd)), la=mix(vec3(0.13,0.17,0.11),vec3(0.03,0.08,0.08),smoothstep(0.0,9.0,vd)), ag=mix(pi+ca*vec3(0.20,0.26,0.22)*ce,la,vn); vec3 k=mix(ag,re,F); k+=vec3(1.0,0.90,0.70)*pow(max(dot(R,sol),0.0),500.0)*7.0;
         float es=smoothstep(0.30,0.0,vd-0.10*sin(t*1.3+p.x*1.7+p.y*1.1))*0.5; k=mix(k,vec3(0.80,0.84,0.84),es); vec3 o=salida(k); gl_FragColor=vec4(mix(o,fc,smoothstep(fn,ff,z)),mix(0.84,0.95,max(F,vn))); }`
-        : cab + `float cel(vec2 p){ vec2 i=floor(p),f=fract(p); float a=8.0,b=8.0; for(int y=-1;y<2;y++) for(int x=-1;x<2;x++){ vec2 g=vec2(float(x),float(y)), h=fract(sin(vec2(dot(i+g,vec2(127.1,311.7)),dot(i+g,vec2(269.5,183.3))))*437.58); float d=length(g+0.5+0.42*sin(t*0.9+6.283*h)-f); if(d<a){ b=a; a=d; } else if(d<b) b=d; } return b-a; }
-        void main(){ vec2 s=golpes(w.xz,t); float c=cel(w.xz*mix(0.42,0.20,vn)+s*0.25); vec3 k=mix(vec3(0.42,0.92,0.90),vec3(0.10,0.66,0.84),smoothstep(0.0,mix(3.0,10.0,vn),vd)); k+=smoothstep(0.10,0.04,c)*0.20*smoothstep(140.0,20.0,z); k=mix(k,vec3(1.0),smoothstep(0.20,0.45,length(s))*0.75); k=mix(k,vec3(1.0),smoothstep(0.42,0.34,vd-0.12*sin(t*1.4+w.x*1.3+w.z))); gl_FragColor=vec4(mix(k,fc,smoothstep(fn,ff,z)),0.86); }` });
+        : Graf.GL.defs() + Graf.GL.COM + Graf.GL.SOM + cab + REF + `
+        void main(){ vec2 p=w.xz, s=golpes(p,t); float ce=smoothstep(90.0,10.0,z), hondo=min(vd*0.55,1.6); vec3 V=normalize(cameraPosition-w);
+        vec2 n=(texture2D(uRu,p*0.045+vec2(t*0.013,t*0.008)).gb-0.5)*0.5+(texture2D(uRu,p.yx*0.17-vec2(t*0.026,t*0.019)).gb-0.5)*0.35*ce+s*0.45; vec3 N=normalize(vec3(-n.x,1.0,-n.y)*vec3(0.55,1.0,0.55));
+        vec2 fo=p-V.xz/max(V.y,0.22)*hondo+n*0.9; float sh=somG(w); // el fondo se ve corrido, segun la hondura
+        vec3 k=mix(vec3(0.42,0.92,0.90),vec3(0.10,0.66,0.84),smoothstep(0.0,mix(3.0,10.0,vn),vd)); vec2 bz=abs(fract(fo*mix(0.8,0.0,vn))-0.5); k*=1.0-0.10*smoothstep(0.46,0.485,max(bz.x,bz.y))*ce*(1.0-vn);
+        float ca=max(cauG(fo),0.0); k+=vec3(0.50,0.52,0.36)*smoothstep(0.10,0.75,ca)*mix(0.25,1.0,sh)*smoothstep(120.0,20.0,z)*(1.0-0.6*vn); k*=mix(vec3(0.66,0.70,0.86),vec3(1.0),sh);
+        float F=0.03+0.97*pow(1.0-max(dot(N,V),0.0),5.0); k=mix(k,espejoG(w,N,V),clamp(F*0.95+0.07,0.0,0.85)); k+=brilloG(N,V)*sh;
+        k=mix(k,vec3(1.0),smoothstep(0.20,0.45,length(s))*0.75); k=mix(k,vec3(1.0),smoothstep(0.42,0.34,vd-0.12*sin(t*1.4+w.x*1.3+w.z))); gl_FragColor=vec4(salidaG(mix(k,fc,smoothstep(fn,ff,z))),0.92); }` });
     const o = new T.Mesh(g, m); o.renderOrder = -5.4; o.frustumCulled = false; return o; }
 
   // ---------- gotas, espuma y anillos ----------
@@ -56,6 +67,6 @@ var Agua = (function () {
     // quien camina en el agua levanta gotas a cada paso; w es quien se mueve y guarda su propio ritmo
     function pisar(w, vel, vx, vz, dt, cb) { const h = mundo.hondo(w.x, w.z), en = h < -.06 && w.y < .15; if (en && !w.enAgua) { const f = Math.min(1.3, .35 + Math.abs(w.vy || 0) * .09 + vel * .03); salpicar(w.x, w.z, f, vx, vz); if (cb) cb(f); w.tPis = .2; } w.enAgua = en; if (en && vel > .8 && (w.tPis = (w.tPis || 0) - dt) <= 0) { w.tPis = Math.max(.17, 1.9 / vel); salpicar(w.x + (R() - .5) * .3, w.z + (R() - .5) * .3, Math.min(.55, .12 + vel * .035), vx, vz); if (cb) cb(.3); } return en; }
     return { paso, salpicar, pisar, vivas: () => vivas, botar() { escena.remove(pts, an); g.dispose(); mat.dispose(); ag.dispose(); am.dispose(); an.dispose(); } }; }
-  return { crear, superficie, vertMar, distBorde, GL, ondas };
+  return { crear, superficie, vertMar, distBorde, GL, REF, ondas };
 })();
 if (typeof module !== "undefined") module.exports = Agua;

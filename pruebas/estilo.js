@@ -1,7 +1,7 @@
 // Cambia de caricatura a realista en plena partida y de vuelta; nada de la ronda se debe perder. Uso: ANCHO=.. ALTO=.. xvfb-run node estilo.js salida
 process.env.REALISTA = "1"; // el modo realista esta oculto
 const fs = require("fs"), P = require("./partida.js"); const { w, $, foto, ok, tecla, correr, errores } = P, esp = ms => new Promise(r => setTimeout(r, ms));
-(async () => { for (const f of ["three.min.js", "realista.js", "serena.js", "agua.js", "lugares.js", "mundo.js", "carta.js", "combate.js", "botones.js", "sala.js", "juego.js"]) w.eval(fs.readFileSync(__dirname + "/../web/" + f, "utf8")); const F = w.FaroFinal, E = F.E; P.F(F); for (let i = 0; i < 300 && $("bJugar").hidden; i++) await esp(20);
+(async () => { for (const f of ["three.min.js", "realista.js", "graficos.js", "serena.js", "agua.js", "lugares.js", "mundo.js", "carta.js", "combate.js", "botones.js", "sala.js", "juego.js"]) w.eval(fs.readFileSync(__dirname + "/../web/" + f, "utf8")); const F = w.FaroFinal, E = F.E; P.F(F); for (let i = 0; i < 300 && $("bJugar").hidden; i++) await esp(20);
   const mem = () => { const i = F.ren().info.memory; return i.geometries + " formas, " + i.textures + " texturas"; }, boton = e => [...$("estilos").children].find(b => b.dataset.e === e);
   const cambia = async f => { const t = Date.now(); f(); for (let i = 0; i < 400; i++) { await esp(20); if (!$("estilo").disabled && $("bJugar").hidden === false) break; } console.log("  cambio en", Date.now() - t, "ms;", mem()); };
   F.paso(.016); foto("e_portada_c"); ok(!$("estilos").hidden && boton("caricatura").getAttribute("aria-pressed") === "true", "la portada muestra el selector, en caricatura"); console.log("  ", mem());

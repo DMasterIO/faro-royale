@@ -28,13 +28,14 @@
     try {
       mapa = await cargar(); $("carga").textContent = "Levantando la ciudad"; try { await Promise.race([document.fonts.load("20px 'Lilita One'"), new Promise(r => setTimeout(r, 1500))]); } catch (e) { /* sigue con la letra de respaldo */ }
       T.ColorManagement.enabled = false; Real.G.fino = !tactil; Real.G.on = CON_REAL && guarda.lee("estilo", "caricatura") === "realista"; if (Real.G.on) await Real.cargar(q => { $("carga").textContent = "Cargando materiales: " + Math.round(q * 100) + "%"; }); $("carga").textContent = "Levantando la ciudad"; await cuadro();
-      ren = new T.WebGLRenderer({ canvas: $("escena"), antialias: true, stencil: true, powerPreference: "high-performance" }); ren.outputColorSpace = T.LinearSRGBColorSpace;
+      const g2 = (() => { try { const g = document.createElement("canvas").getContext("webgl2"); if (!g) return false; const e = g.getExtension("WEBGL_lose_context"); if (e) e.loseContext(); return true; } catch (e) { return false; } })(); // con WebGL 2 los bordes se suavizan en Graf
+      ren = new T.WebGLRenderer({ canvas: $("escena"), antialias: CON_REAL || !g2, stencil: true, powerPreference: "high-performance" }); ren.outputColorSpace = T.LinearSRGBColorSpace;
       levantar();
     } catch (e) { console.error(e); $("carga").textContent = /WebGL/i.test(String(e)) ? "Este navegador no pudo abrir la vista 3D. Prueba con Chrome actualizado." : "No se pudo cargar el juego. Revisa la conexión y vuelve a abrir la página."; return; }
     alistar(previo); }
   const lona = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
   function levantar() { // arma la ciudad, los personajes y el combate con el estilo elegido
-      const real = Real.G.on; claro.set(real ? Real.NIEBLA : 0xe4f0f4); gris.set(real ? 0xc4c8cc : 0xd3d7ec);
+      const real = Real.G.on; Graf.botar(); Graf.preparar(ren); claro.set(real ? Real.NIEBLA : 0xe4f0f4); gris.set(real ? 0xc4c8cc : 0xd3d7ec);
       mundo = Mundo.crear(mapa, { canvas: lona, textura: c => { const t = new T.CanvasTexture(c); t.anisotropy = 4; return t; } });
       escena = new T.Scene(); escena.add(mundo.grupo); mundo.preparar(ren); escena.fog = new T.Fog(0xe4f0f4, 260, 1100);
       cam = new T.PerspectiveCamera(62, 1, .25, 6200); cam.rotation.order = "YXZ";
@@ -45,10 +46,11 @@
       if (agua) agua.botar(); agua = Agua.crear({ mundo, escena, real, liviano: tactil });
       com = Combate.crear({ manda: q => { if (sala) sala.evento(q); }, alCerrar: () => { cierre = 9; }, agua, mundo, mapa, E, escena, cam, per, sonar, avisar, numero, historia, modo: () => E.modo, pasea: () => !E.conZona, ayuda: () => tactil && $("ayudaP").value !== "0", danoZona: () => zona ? FASES[Math.min(zona.f, FASES.length - 1)][3] : 0,
         alMorir: t => { E.causa = t; E.finEn = 2.2; sonar("pierde"); }, alGanar: () => { E.causa = ""; E.finEn = 2.4; avisar("¡Eres el último en pie!"); sonar("gana"); } });
+      if (!real) try { ren.compile(escena, cam); } catch (e) { /* se arman al dibujar */ }
   }
   // El modo realista queda guardado pero oculto: pesa demasiado. Se abre solo con ?realista en la direccion.
   // cambia entre caricatura y realista sin perder la partida
-  let cambiando = false, rev = null, sinEfectos = false; const efectos = () => { if (sinEfectos) return false; const v = $("calidad").value; return v === "alta" || v === "auto" && !tactil && autoN > 0; };
+  let cambiando = false, rev = null, sinEfectos = false; const efectos = () => { if (sinEfectos) return false; const v = $("calidad").value; return v === "alta" || v === "auto" && !tactil && autoN > 1; };
   async function cambiarEstilo(e, deSala) {
     if (cambiando || enRed() || e !== "caricatura" && e !== "realista" || (e === "realista") === Real.G.on) { verEstilo(); return; } cambiando = true; if (!deSala) guarda.pon("estilo", e); const enPausa = E.modo === "pausa", foto = enPausa ? { E: Object.assign({}, E, { escudos: 0 }), zona, C: com.estado() } : null, antes = Real.G.on;
     $("bJugar").hidden = $("bPasear").hidden = true; $("carga").hidden = false; $("carga").textContent = "Cambiando los gráficos"; $("pSeguir").disabled = $("pSalir").disabled = $("estilo").disabled = true; $("pSeguir").textContent = "Cambiando los gráficos"; if (e === "realista") await Real.cargar(q => { $("carga").textContent = $("pSeguir").textContent = "Cargando materiales: " + Math.round(q * 100) + "%"; if (sala && E.modo === "sala") $("sEstado").textContent = "Cargando gráficos realistas: " + Math.round(q * 100) + "%"; }); await cuadro(); marcha = false;
@@ -172,9 +174,10 @@
     E.dist += (d - E.dist) * Math.min(1, d < E.dist ? 1 : dt * 4); const r = E.dist; cam.position.set(piv.x - s * cp * r, Math.max(E.y > 1 ? .4 : .35, piv.y + sp * r), piv.z + c * cp * r); cam.rotation.set(-E.pit, -E.yaw, 0); per.g.visible = r > 1.3 && !E.fuera_de_juego; if (E.obs) E.obs.oculto = r <= 1.3; const ar = E.obs ? E.obs.a : com && com.arma(), f = fovB * (1 - (E.zoom || 0) * (1 - (ar && Combate.ARMAS[ar.t].zoom || .62))); if (Math.abs(f - cam.fov) > .05) { cam.fov = f; cam.updateProjectionMatrix(); } }
 
   // ---------- calidad ----------
-  const Q = { baja: [1, 480], media: [1.4, 720], alta: [2, 1100] }; let fovB = 60, lejos = 620, prC = 1.4, muestra = 0, cuenta = 0, autoN = 1;
-  function aCalidad() { const v = $("calidad").value; const q = v === "auto" ? [[1, 420], [1.25, 620], [1.6, 950]][autoN = tactil ? 1 : 2] : Q[v]; prC = q[0]; lejos = q[1]; medir(); }
-  function ajustar(ms) { muestra += ms; if (++cuenta < 90) return; const m = muestra / cuenta; muestra = cuenta = 0; if ($("calidad").value !== "auto" || E.modo !== "juego") return; if (m > 27 && autoN >= 0) { autoN--; if (autoN < 0) { prC = Math.max(.7, prC - .15); lejos = 360; } else { const q = [[1, 420], [1.25, 620], [1.6, 950]][autoN]; prC = q[0]; lejos = q[1]; } medir(); } }
+  const Q = { baja: [1, 480, 0], media: [1.4, 720, 2], alta: [2, 1100, 3] }, AUTO = [[1, 420, 0], [1.15, 560, 1], [1.25, 620, 2], [1.6, 950, 3]]; let fovB = 60, lejos = 620, prC = 1.4, muestra = 0, cuenta = 0, lentos = 0, autoN = 2; // nitidez, distancia y nivel de efectos (ver Graf.NIV)
+  const tope = tactil ? 2 : 3, sabido = () => { const [n, d] = guarda.lee("autoN", "").split("|"); return d && Date.now() - d < 2592e5 ? Math.max(0, Math.min(tope, +n)) : tope; }; // recuerda tres dias lo que este equipo aguanto
+  function aCalidad() { const v = $("calidad").value; const q = v === "auto" ? AUTO[autoN = sabido()] : Q[v]; prC = q[0]; lejos = q[1]; Graf.nivel(q[2]); medir(); }
+  function ajustar(ms) { muestra += ms; if (++cuenta < 45) return; const m = muestra / cuenta; muestra = cuenta = 0; if ($("calidad").value !== "auto" || E.modo !== "juego" || E.t < 3) { lentos = 0; return; } lentos = m > 27 ? lentos + 1 : 0; if (lentos > 1 && autoN >= 0) { lentos = 0; autoN--; if (autoN < 0) { prC = Math.max(.7, prC - .15); lejos = 360; } else { const q = AUTO[autoN]; prC = q[0]; lejos = q[1]; Graf.nivel(q[2]); guarda.pon("autoN", autoN + "|" + Date.now()); } medir(); } }
   function medir() { if (!ren) return; const w = innerWidth, h = innerHeight; ren.setPixelRatio(Math.min(devicePixelRatio || 1, prC)); ren.setSize(w, h, false); cam.aspect = w / h; cam.fov = fovB = w < h ? 74 : 60; cam.updateProjectionMatrix(); dp = Math.min(devicePixelRatio || 1, 2); const m = $("mini").firstElementChild, r = $("mini").clientWidth || 140; m.width = m.height = Math.round(r * dp); const b = $("brujula"); b.width = (b.clientWidth || 260) * dp; b.height = 34 * dp; }
   addEventListener("resize", () => { medir(); if (bot) bot.aplicar(); if (E.modo === "elegir" || E.modo === "mapa") { const x = V.x, z = V.z; encuadrar(E.modo === "mapa"); V.x = x; V.z = z; topeV(); pintarCarta(); } });
 
@@ -192,14 +195,14 @@
     camara(dt);
     const enNiebla = juega && zona && Math.hypot(cam.position.x - zona.x, cam.position.z - zona.z) > zona.r && !E.plan; nb += ((enNiebla ? 1 : 0) - nb) * Math.min(1, dt * 2.5); if (nb < .002) nb = 0;
     const alt = Math.max(0, cam.position.y - 4), fa = (lejos + alt * 5) * (1 - nb) + 85 * nb, ne = (lejos * (mundo.real ? .16 : .24) + alt * 3) * (1 - nb) + 2 * nb; nf.copy(claro).lerp(gris, nb); escena.fog.color.copy(nf); escena.fog.near = ne; escena.fog.far = fa;
-    const u = mundo.mar.material.uniforms; u.t.value = reloj; u.fc.value.copy(nf); u.fn.value = mundo.real ? ne + (900 - ne) * (1 - nb) : ne; u.ff.value = mundo.real ? fa + (9000 - fa) * (1 - nb) : fa; mundo.cielo.material.uniforms.niebla.value = nb * .96; mundo.lejos.visible = nb < .4; const fm = nb > .3; if (mundo.faroMat.fog !== fm) { mundo.faroMat.fog = fm; mundo.faroMat.needsUpdate = true; } mundo.haz.visible = fm; mundo.haz.rotation.y = reloj * .9;
+    const u = mundo.mar.material.uniforms; u.t.value = reloj; u.fc.value.copy(nf); u.fn.value = mundo.real ? ne + (900 - ne) * (1 - nb) : ne; u.ff.value = mundo.real ? fa + (9000 - fa) * (1 - nb) : fa; mundo.cielo.material.uniforms.niebla.value = nb * .96; mundo.lejos.visible = nb < .4; const fm = nb > .3; if (mundo.real && mundo.faroMat.fog !== fm) { mundo.faroMat.fog = fm; mundo.faroMat.needsUpdate = true; } mundo.haz.visible = fm; mundo.haz.rotation.y = reloj * .9;
     mundo.cielo.position.set(cam.position.x, 0, cam.position.z); mundo.lejos.position.set(cam.position.x, 0, cam.position.z); mundo.visibles(cam.position.x, cam.position.z, fa);
     const p = !E.desde && (juega || E.modo === "pausa" || E.modo === "acomodar" || E.modo === "fin"); per.g.visible = p && per.g.visible !== false; if (p && com.arma()) { per.g.position.set(E.x, E.y, E.z); per.g.rotation.y = E.cara; const ar = com.arma(); per.animar(reloj, E.vel, E.aire, E.plan, ar.t !== "chala" || E.apunto > 0, E.apunto > 0 || E.zoom > .3 || fuego ? E.pit : .25); const h = mundo.piso(E.x, E.z, E.y); per.sombra.position.set(E.x, Math.max(0, h) + .04, E.z); per.sombra.visible = E.y - h < 40 && !E.fuera_de_juego; per.sombra.scale.setScalar(1 + Math.min(3, (E.y - h) * .12)); } else { per.g.visible = false; per.sombra.visible = false; }
     { const v = mundo.pozas.material.uniforms; v.t.value = reloj; v.fc.value.copy(nf); v.fn.value = ne; v.ff.value = fa; } agua.paso(juega || enRed() || lejosDeJuego() ? dt : 0, reloj, cam, ren.domElement.height * .5, escena.fog);
     muro.visible = !!zona && p; if (muro.visible) { muro.position.set(zona.x, 85, zona.z); muro.scale.set(zona.r, 170, zona.r); muro.material.uniforms.t.value = reloj; muro.material.uniforms.r.value = zona.r; muro.material.uniforms.a0.value = 1 - nb; }
     rayo.visible = p && !!E.meta; if (E.meta) { rayo.position.set(E.meta.x, 130, E.meta.z); if (Math.hypot(E.meta.x - E.x, E.meta.z - E.z) < 6 && !E.plan) { E.meta = null; avisar("Llegaste a tu marca"); sonar("clic"); } }
     if (juega && (hudT += dt) > .045) { hudT = 0; tablero(); }
-    mundo.alumbrar(ren, cam.position.x, cam.position.z, cam.position.y); if (mundo.real && efectos()) { if (!rev) { rev = Real.revelado(ren); rev.limpia(); rev.dibujar(escena, cam, nb, reloj); if (!rev.sirve()) { sinEfectos = true; ren.setRenderTarget(null); ren.render(escena, cam); } } else rev.dibujar(escena, cam, nb, reloj); } else ren.render(escena, cam); if (juega) numeros(dt); rotulos(dt); marSuena(); }
+    Graf.paso(dt); mundo.alumbrar(ren, cam.position.x, cam.position.z, cam.position.y); if (!mundo.real) Graf.dibujar(ren, escena, cam, { mundo, nb, t: reloj, firma: mundo.firma() }); else if (efectos()) { if (!rev) { rev = Real.revelado(ren); rev.limpia(); rev.dibujar(escena, cam, nb, reloj); if (!rev.sirve()) { sinEfectos = true; ren.setRenderTarget(null); ren.render(escena, cam); } } else rev.dibujar(escena, cam, nb, reloj); } else ren.render(escena, cam); if (juega) numeros(dt); rotulos(dt); marSuena(); }
   let zt = "", vt = -1, mt = "";
   function tablero() {
     Carta.mini($("mini").firstElementChild, B, E, zona, E.meta, E.plan ? 300 : 150, com.cajas());
@@ -256,7 +259,7 @@
   $("bAjustes").onclick = $("sAjustes").onclick = () => { sonar("clic"); pantalla("pausa"); }; $("eAntes").onclick = () => otroMirado(-1); $("eSigue").onclick = () => otroMirado(1);
   $("pSalir").onclick = $("fSalir").onclick = () => { if (sala) sala.salir(); com.limpiar(); zona = null; E.fuera = false; pantalla("portada"); }; $("fOtra").onclick = () => { if (enRed()) pantalla("juego"); else elegir(E.conZona); };
   $("bVista").onclick = () => { const d = document; try { const r = d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen({ navigationUI: "hide" }); if (r && r.catch) r.catch(() => { avisar("Aquí no se puede", "Abre la página en Chrome para usar pantalla completa."); }); } catch (e) { avisar("Aquí no se puede", "Abre la página en Chrome para usar pantalla completa."); } };
-  $("calidad").onchange = () => { guarda.pon("calidad", $("calidad").value); aCalidad(); }; $("sens").onchange = () => guarda.pon("sens", $("sens").value); $("sonido").onchange = () => { guarda.pon("sonido", $("sonido").value); if (vol) vol.gain.value = $("sonido").value === "1" ? .5 : 0; };
+  $("calidad").onchange = () => { guarda.pon("calidad", $("calidad").value); guarda.pon("autoN", ""); aCalidad(); }; $("sens").onchange = () => guarda.pon("sens", $("sens").value); $("sonido").onchange = () => { guarda.pon("sonido", $("sonido").value); if (vol) vol.gain.value = $("sonido").value === "1" ? .5 : 0; };
 
   // ---------- sonido hecho por codigo ----------
   let ac = null, vol = null, olas = null, rui = null;
